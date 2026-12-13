@@ -181,4 +181,3 @@ private class QQSearch(private val http: CatalogHttp) : SongCatalog {
     }
 }
 
-@Suppress("unused") // intentionally not registered in Catalogs.services — see the note there
