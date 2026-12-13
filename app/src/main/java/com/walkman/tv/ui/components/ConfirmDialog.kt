@@ -61,7 +61,7 @@ fun ConfirmDialog(
                 TvPill(
                     onClick = onCancel,
                     focusRequester = cancelFocus,
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 13.dp),
                 ) {
                     Text("取消", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -69,7 +69,7 @@ fun ConfirmDialog(
                     onClick = onConfirm,
                     selected = true,
                     accent = AppColors.Danger,
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 13.dp),
                 ) {
                     Text(confirmLabel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }

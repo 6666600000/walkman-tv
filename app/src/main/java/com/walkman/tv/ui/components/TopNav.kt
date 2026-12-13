@@ -3,7 +3,6 @@ package com.walkman.tv.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,25 +28,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.walkman.tv.ui.NavSection
 import com.walkman.tv.ui.theme.AppColors
 
 /**
  * Top navigation bar — brand on left, six nav items centered (4 sections + search + settings),
- * now-playing chip on right. Active item shows green text (no pill); focus state shows a
- * green pill background and slight scale (D-pad highlight).
+ * now-playing chip on right. 车机触控版：导航项统一走 TvPill（触摸可点），选中态是绿色
+ * 半透明胶囊 + 绿字，焦点 / 按下态整块变绿。尺寸按车机触控放大（导航字 17sp、胶囊高约 48dp）。
  */
 @Composable
 fun TopNav(
@@ -67,7 +62,7 @@ fun TopNav(
         // Center: 6 nav items
         Row(
             modifier = Modifier.align(Alignment.Center),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NavItem("推荐", active == NavSection.Recommend, focusRequester = recommendFocusRequester) {
@@ -102,13 +97,13 @@ private fun Brand(modifier: Modifier = Modifier) {
             imageVector = Icons.Outlined.MusicNote,
             contentDescription = null,
             tint = AppColors.AccentGreen,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(26.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(7.dp))
         Text(
-            text = "随便听",
+            text = "OneBeat",
             color = AppColors.TextPrimary,
-            fontSize = 16.sp,
+            fontSize = 19.sp,
             fontWeight = FontWeight.SemiBold,
         )
     }
@@ -122,36 +117,22 @@ private fun NavItem(
     focusRequester: FocusRequester? = null,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(50)
-    Surface(
+    TvPill(
         onClick = onClick,
-        modifier = if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier,
-        shape = ClickableSurfaceDefaults.shape(shape = shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = AppColors.AccentGreen,
-            pressedContainerColor = AppColors.AccentGreen,
-            contentColor = if (selected) AppColors.AccentGreen else AppColors.TextPrimary,
-            focusedContentColor = AppColors.BgDeep,
-            pressedContentColor = AppColors.BgDeep,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(0.dp, Color.Transparent), shape = shape),
-            focusedBorder = Border(BorderStroke(2.dp, AppColors.AccentGreen), shape = shape),
-        ),
+        selected = selected,
+        shape = RoundedCornerShape(50),
+        containerColor = Color.Transparent,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        focusRequester = focusRequester,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(15.dp))
-                Spacer(Modifier.width(5.dp))
+                Icon(icon, contentDescription = null, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(6.dp))
             }
             Text(
                 text = label,
-                fontSize = 15.sp,
+                fontSize = 17.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             )
         }
@@ -165,26 +146,14 @@ private fun NavItemIconOnly(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    Surface(
+    TvPill(
         onClick = onClick,
-        shape = ClickableSurfaceDefaults.shape(shape = CircleShape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = AppColors.AccentGreen,
-            pressedContainerColor = AppColors.AccentGreen,
-            contentColor = if (selected) AppColors.AccentGreen else AppColors.TextPrimary,
-            focusedContentColor = AppColors.BgDeep,
-            pressedContentColor = AppColors.BgDeep,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.08f),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(0.dp, Color.Transparent), shape = CircleShape),
-            focusedBorder = Border(BorderStroke(2.dp, AppColors.AccentGreen), shape = CircleShape),
-        ),
+        selected = selected,
+        shape = CircleShape,
+        containerColor = Color.Transparent,
+        contentPadding = PaddingValues(13.dp),
     ) {
-        Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
-            Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(20.dp))
-        }
+        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp))
     }
 }
 
@@ -208,73 +177,57 @@ private fun NowPlayingChip(
         }
     }
     // Underline-style chip: transparent background, green underline beneath the title.
-    // Focus state still goes through tv-material Surface (clickable) — when focused we get the
-    // existing green pill, but the default state is now a clean text + underline instead of
-    // the heavy NavInactiveBg pill.
-    androidx.tv.material3.Surface(
+    // 走 TvPill 所以触摸可点；聚焦 / 按下时整块变绿（原 tv Surface 的行为）。
+    TvPill(
         onClick = onClick,
         modifier = modifier,
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
-        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
-            containerColor = Color.Transparent,
-            focusedContainerColor = AppColors.AccentGreen,
-            pressedContainerColor = AppColors.AccentGreen,
-            contentColor = AppColors.TextPrimary,
-            focusedContentColor = AppColors.BgDeep,
-            pressedContentColor = AppColors.BgDeep,
-        ),
-        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
-        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
-            border = androidx.tv.material3.Border(BorderStroke(0.dp, Color.Transparent)),
-            focusedBorder = androidx.tv.material3.Border(BorderStroke(2.dp, AppColors.AccentGreen)),
-        ),
+        shape = RoundedCornerShape(12.dp),
+        containerColor = Color.Transparent,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(16.dp)
+                        .size(22.dp)
                         .clip(CircleShape)
                         .background(AppColors.AccentGreen.copy(alpha = 0.25f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(14.dp)
+                            .size(20.dp)
                             .graphicsLayer { rotationZ = rotation.value }
                             .clip(CircleShape),
                     ) {
-                        com.walkman.tv.ui.components.Artwork(
+                        Artwork(
                             picURL,
-                            modifier = Modifier.size(14.dp),
+                            modifier = Modifier.size(20.dp),
                             shape = CircleShape,
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(3.dp)
+                            .size(4.dp)
                             .clip(CircleShape)
                             .background(Color.Black),
                     )
                 }
-                Spacer(Modifier.width(7.dp))
+                Spacer(Modifier.width(9.dp))
                 Text(
                     text = title,
-                    fontSize = 12.sp,
+                    fontSize = 15.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.width(120.dp),
+                    modifier = Modifier.width(130.dp),
                 )
             }
             // Thin green underline accent under the chip content.
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Box(
                 modifier = Modifier
-                    .width(150.dp)
-                    .height(1.5.dp)
+                    .width(168.dp)
+                    .height(2.dp)
                     .background(AppColors.AccentGreen),
             )
         }

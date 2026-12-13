@@ -1,6 +1,7 @@
 package com.walkman.tv.ui.recommend
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.lazy.items
@@ -11,6 +12,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
@@ -391,7 +393,7 @@ private fun SectionHeader(
     if (!trailing.isNullOrBlank()) {
       TvPill(
         onClick = onTrailingClick,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 11.dp),
       ) {
         Text(trailing, fontSize = 12.sp)
       }
@@ -429,7 +431,28 @@ private fun HeroCarousel(heroes: List<HeroItem>, onSelect: (HeroItem) -> Unit) {
       onClick = { onSelect(current) },
       // Left / Right on the focused banner flips slides (#19). Left on the first slide falls
       // through so the user can still reach the nav rail.
-      modifier = Modifier.onPreviewKeyEvent { e ->
+      modifier = Modifier
+        // 车机触控：左右滑动切换轮播（和遥控器左右键同一逻辑，滑过 60dp 才切，
+        // 避免点按播放时误触）。点按仍由 HeroBanner 内部的 combinedClickable 处理。
+        .pointerInput(heroes.size) {
+          if (heroes.size < 2) return@pointerInput
+          var totalDrag = 0f
+          detectHorizontalDragGestures(
+            onDragStart = { totalDrag = 0f },
+            onHorizontalDrag = { change, dragAmount ->
+              change.consume()
+              totalDrag += dragAmount
+            },
+            onDragEnd = {
+              val threshold = 60.dp.toPx()
+              when {
+                totalDrag < -threshold -> index = (index + 1) % heroes.size
+                totalDrag > threshold && index > 0 -> index -= 1
+              }
+            },
+          )
+        }
+        .onPreviewKeyEvent { e ->
         if (heroes.size < 2 || e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (e.key) {
           androidx.compose.ui.input.key.Key.DirectionRight -> { index = (index + 1) % heroes.size; true }
@@ -451,8 +474,9 @@ private fun HeroCarousel(heroes: List<HeroItem>, onSelect: (HeroItem) -> Unit) {
           ) {
             Box(
               modifier = Modifier
-                .width(if (active) 28.dp else 12.dp)
-                .height(8.dp)
+                .padding(vertical = 7.dp)
+                .width(if (active) 30.dp else 13.dp)
+                .height(10.dp)
                 .clip(RoundedCornerShape(50))
                 .background(
                   if (active) AppColors.BrandPrimary

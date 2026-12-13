@@ -146,7 +146,7 @@ fun LocalImportDialog(onDismiss: () -> Unit) {
             TvPill(
                 onClick = { openPicker() },
                 focusRequester = pickerFocus,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
             ) {
                 Text(
                     pickedFile?.name ?: "选择文件夹…",
@@ -158,7 +158,7 @@ fun LocalImportDialog(onDismiss: () -> Unit) {
             if (permHint) {
                 Spacer(Modifier.size(6.dp))
                 Text(
-                    "需要存储权限：请在系统设置里允许「随便听」访问音乐和音频（选「使用期间允许」或「允许管理所有文件」都可以），然后返回再点选择文件夹。",
+                    "需要存储权限：请在系统设置里允许「OneBeat」访问音乐和音频（选「使用期间允许」或「允许管理所有文件」都可以），然后返回再点选择文件夹。",
                     color = AppColors.Warning,
                     fontSize = 12.sp,
                 )
@@ -169,7 +169,7 @@ fun LocalImportDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.size(6.dp))
             TvPill(
                 onClick = { if (!importing) showTargetPicker = true },
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
             ) {
                 Text(
                     target?.let { "已有歌单：${it.name}" } ?: "新建歌单",
@@ -238,7 +238,7 @@ fun LocalImportDialog(onDismiss: () -> Unit) {
             ) {
                 TvPill(
                     onClick = onDismiss,
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                 ) {
                     Text(if (doneMessage != null) "完成" else "取消", fontSize = 13.sp)
                 }
@@ -279,7 +279,7 @@ fun LocalImportDialog(onDismiss: () -> Unit) {
                             }
                         },
                         selected = pickedFile != null && !importing,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     ) {
                         Text("确定导入", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }

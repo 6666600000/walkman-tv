@@ -176,14 +176,14 @@ fun PlaylistPickerDialog(track: Track, onDismiss: () -> Unit, showDownloadButton
                 if (showDownloadButton) {
                     TvPill(
                         onClick = { showDownload = true },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                     ) {
                         Text("下载", fontSize = 13.sp)
                     }
                 }
                 TvPill(
                     onClick = { showCreate = true },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -193,14 +193,14 @@ fun PlaylistPickerDialog(track: Track, onDismiss: () -> Unit, showDownloadButton
                 }
                 TvPill(
                     onClick = onDismiss,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Text("取消", fontSize = 13.sp)
                 }
                 TvPill(
                     onClick = { commit() },
                     selected = true,
-                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                 ) {
                     Text("完成", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -326,13 +326,13 @@ fun PlaylistNameDialog(
             ) {
                 TvPill(
                     onClick = { showQr = true },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Text("手机扫码输入", fontSize = 13.sp)
                 }
                 TvPill(
                     onClick = onDismiss,
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                 ) {
                     Text("取消", fontSize = 13.sp)
                 }
@@ -342,7 +342,7 @@ fun PlaylistNameDialog(
                         if (trimmed.isNotEmpty()) onConfirm(trimmed)
                     },
                     selected = name.isNotBlank(),
-                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                 ) {
                     Text("完成", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }

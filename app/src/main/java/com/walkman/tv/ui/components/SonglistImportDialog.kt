@@ -166,7 +166,7 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
                             TvPill(
                                 onClick = { manualSource = s },
                                 selected = manualSource == s,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
                             ) {
                                 Text(s.displayName, fontSize = 12.sp)
                             }
@@ -186,7 +186,7 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.size(6.dp))
             TvPill(
                 onClick = { showNameDialog = true },
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 13.dp),
             ) {
                 Text(
                     if (customName.isBlank()) "（留空则用原歌单名）" else customName,
@@ -228,14 +228,14 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
             ) {
                 TvPill(
                     onClick = { showQr = true },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Text("手机扫码输入", fontSize = 13.sp)
                 }
                 Spacer(Modifier.weight(1f))
                 TvPill(
                     onClick = { if (!importing) onDismiss() },
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                 ) {
                     Text(if (doneCount != null) "完成" else "取消", fontSize = 13.sp)
                 }
@@ -270,7 +270,7 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
                     TvPill(
                         onClick = startImport,
                         selected = canImport,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     ) {
                         Text(
                             if (importing) "导入中…" else "确定导入",

@@ -131,14 +131,14 @@ fun BatchDownloadDialog(playlistName: String, tracks: List<Track>, onDismiss: ()
                     TvPill(
                         onClick = { selectedFolderId = folder.id },
                         selected = folder.id == selectedFolderId,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                     ) {
                         Text(folder.name, fontSize = 12.sp)
                     }
                 }
                 TvPill(
                     onClick = { showNewFolder = true },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                 ) {
                     Text("+ 新建", fontSize = 12.sp)
                 }
@@ -172,7 +172,7 @@ fun BatchDownloadDialog(playlistName: String, tracks: List<Track>, onDismiss: ()
             ) {
                 TvPill(
                     onClick = onDismiss,
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                 ) {
                     Text(if (enqueued != null) "完成" else "取消", fontSize = 13.sp)
                 }
@@ -191,7 +191,7 @@ fun BatchDownloadDialog(playlistName: String, tracks: List<Track>, onDismiss: ()
                         },
                         selected = true,
                         focusRequester = startFocus,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     ) {
                         Text("开始下载", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }

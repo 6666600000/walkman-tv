@@ -245,7 +245,7 @@ private fun PlatformChipRow(filter: SourceID?, onSelect: (SourceID?) -> Unit) {
             TvPill(
                 onClick = { onSelect(src) },
                 selected = filter == src,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
             ) {
                 Text(label, fontSize = 13.sp)
             }
@@ -420,7 +420,7 @@ private fun SearchHistoryPane(history: List<String>, onPick: (String) -> Unit) {
             TvPill(
                 onClick = { scope.launch { appContainer.searchHistoryStore.clear() } },
                 accent = AppColors.Danger,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 11.dp),
             ) {
                 Text("清空", fontSize = 12.sp)
             }
@@ -434,7 +434,7 @@ private fun SearchHistoryPane(history: List<String>, onPick: (String) -> Unit) {
             history.forEach { kw ->
                 TvPill(
                     onClick = { onPick(kw) },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Text(kw, fontSize = 13.sp)
                 }

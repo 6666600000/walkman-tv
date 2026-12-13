@@ -81,7 +81,7 @@ fun TrackRow(
     ) {
         TvFocusable(onClick = onClick, modifier = modifier.weight(1f)) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(modifier = Modifier.width(28.dp), contentAlignment = Alignment.Center) {
@@ -91,18 +91,18 @@ fun TrackRow(
                         Text(
                             "${index + 1}",
                             color = AppColors.TextMuted,
-                            fontSize = 13.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
                 }
-                Artwork(track.picURL, modifier = Modifier.size(44.dp))
+                Artwork(track.picURL, modifier = Modifier.size(52.dp))
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         track.name,
                         color = if (nowPlaying) AppColors.AccentGreen else AppColors.TextPrimary,
-                        fontSize = 15.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -110,7 +110,7 @@ fun TrackRow(
                     Text(
                         track.subtitle,
                         color = AppColors.TextSecondary,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -160,13 +160,13 @@ private fun RowAction(
         shape = androidx.compose.foundation.shape.CircleShape,
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         accent = if (danger) AppColors.Danger else AppColors.BrandPrimary,
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(11.dp),
     ) {
         androidx.tv.material3.Icon(
             imageVector = icon,
             contentDescription = label,
             tint = androidx.tv.material3.LocalContentColor.current.copy(alpha = if (focused) 1f else 0.5f),
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(23.dp),
         )
     }
 }

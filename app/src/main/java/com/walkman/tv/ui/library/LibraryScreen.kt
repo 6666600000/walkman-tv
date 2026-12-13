@@ -137,13 +137,13 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
             }
             TvPill(
                 onClick = { showSonglistImport = true },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 11.dp),
             ) {
                 Text("+ 导入歌单", fontSize = 12.sp)
             }
             TvPill(
                 onClick = { showLocalImport = true },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 11.dp),
             ) {
                 Text("+ 导入本地", fontSize = 12.sp)
             }
@@ -450,7 +450,7 @@ private fun PlaylistDetailPane(
                         },
                         selected = playlist.tracks.isNotEmpty(),
                         focusRequester = playFocus,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -461,7 +461,7 @@ private fun PlaylistDetailPane(
                     if (playlist.tracks.isNotEmpty()) {
                         TvPill(
                             onClick = { showBatchDownload = true },
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
@@ -488,7 +488,7 @@ private fun PlaylistDetailPane(
                                     android.widget.Toast.makeText(appContext, msg, android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -510,7 +510,7 @@ private fun PlaylistDetailPane(
                                     android.widget.Toast.makeText(appContext, msg, android.widget.Toast.LENGTH_SHORT).show()
                                 }
                             },
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -522,14 +522,14 @@ private fun PlaylistDetailPane(
                             }
                         }
                     }
-                    TvPill(onClick = onBack, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp)) {
+                    TvPill(onClick = onBack, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)) {
                         Text("返回", fontSize = 12.sp)
                     }
                     if (onDelete != null) {
                         TvPill(
                             onClick = onDelete,
                             accent = AppColors.Danger,
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -760,13 +760,13 @@ private fun FailedDownloadRow(rec: com.walkman.tv.data.model.DownloadRecord) {
         }
         TvPill(
             onClick = { appContainer.downloadCoordinator.retry(rec.track.id) },
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         ) { Text("重试", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.width(8.dp))
         TvPill(
             onClick = { appContainer.downloadCoordinator.removeDownload(rec.track.id) },
             accent = AppColors.Danger,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         ) { Text("删除", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
     }
 }
@@ -834,14 +834,14 @@ private fun MissingDownloadRow(
         Spacer(Modifier.width(8.dp))
         TvPill(
             onClick = onRetry,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         ) { Text("重试", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.width(8.dp))
         // File is already gone, so no confirm — this only drops the stale record.
         TvPill(
             onClick = onRemove,
             accent = AppColors.Danger,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
         ) { Text("删除", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
     }
 }

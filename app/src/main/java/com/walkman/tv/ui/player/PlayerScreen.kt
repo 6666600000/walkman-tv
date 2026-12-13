@@ -8,9 +8,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,14 +22,17 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Pause
@@ -62,6 +68,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -204,6 +211,30 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
         },
         modifier = Modifier.fillMaxSize(),
       )
+      // 车机触控：点按画面切换控制层显隐（原先只能靠按键唤出）。透明层盖在画面上、
+      // 控制栏和返回按钮之下，所以点进度条 / 按钮不会误触这一层。
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .pointerInput(mvOverlayVisible, state.isPlaying) {
+            detectTapGestures {
+              if (mvOverlayVisible && state.isPlaying) {
+                mvOverlayVisible = false
+              } else {
+                mvOverlayTick++
+              }
+            }
+          },
+      )
+      // MV 返回按钮：和遥控器返回键一致，退出 MV 回到音频播放页。
+      Box(
+        modifier = Modifier
+          .align(Alignment.TopStart)
+          .padding(20.dp)
+          .alpha(overlayAlpha),
+      ) {
+        BackButton(onClick = { controller.exitMv() })
+      }
       Column(
         modifier = Modifier
           .align(Alignment.BottomCenter)
@@ -271,21 +302,28 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
       Row(modifier = Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
         // 左侧歌词自适应收缩区：吃掉除去右侧唱片尺寸后剩下的全部横向空间
         Column(modifier = Modifier.weight(1f).fillMaxHeight()) {
-          Text(
-            track.name,
-            color = AppColors.TextPrimary,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
-          Text(
-            track.singer,
-            color = AppColors.TextSecondary,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-          )
+          // 车机触控：可见的返回按钮（TV 版靠遥控器返回键），放在歌名左侧。
+          Row(verticalAlignment = Alignment.CenterVertically) {
+            BackButton(onClick = onClose)
+            Spacer(Modifier.width(16.dp))
+            Column {
+              Text(
+                track.name,
+                color = AppColors.TextPrimary,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+              Text(
+                track.singer,
+                color = AppColors.TextSecondary,
+                fontSize = 15.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+              )
+            }
+          }
           // 播放调试信息（设置里开启）：获取地址 / 失败自动跳过 / 换源降级，排查音源问题用。
           val status = state.error ?: (if (state.resolving) "正在获取播放地址…" else state.warning)
           if (settings.showDebugInfo && status != null) {
@@ -387,6 +425,20 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
           )
         }
       }
+    }
+
+    // 车机触控：控件自动隐藏后点按任意处唤出（原先只能靠按键，keyInterceptor 拦截）。
+    if (autoHideActive && !controlsVisible) {
+      Box(
+        modifier = Modifier
+          .fillMaxSize()
+          .pointerInput(Unit) {
+            detectTapGestures {
+              controlsVisible = true
+              idleTick++
+            }
+          },
+      )
     }
 
     MvQueueDrawer(
@@ -701,15 +753,15 @@ private fun TransportBar(
             left = tuneFocus
             right = repeatFocus
           },
-          contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+          contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 11.dp),
         ) {
-          Text(q.badgeLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+          Text(q.badgeLabel, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         audioSpec?.let { spec ->
           Text(
             spec.displayText,
             color = AppColors.TextMuted,
-            fontSize = 11.sp,
+            fontSize = 13.sp,
             fontWeight = FontWeight.Medium,
           )
         }
@@ -786,9 +838,9 @@ private fun TransportBar(
           left = faveFocus
           right = queueFocus
         },
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 11.dp),
       ) {
-        Text("MV", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("MV", fontSize = 14.sp, fontWeight = FontWeight.Bold)
       }
       IconPill(
         Icons.AutoMirrored.Filled.QueueMusic,
@@ -837,6 +889,9 @@ private fun ProgressBar(
   var scrubStartPos by remember { mutableStateOf(0L) }
   var scrubStartAt by remember { mutableStateOf(0L) }
   var lastKeyAt by remember { mutableStateOf(0L) }
+  // 车机触控拖动：拖动中的目标位置（null = 没在拖）。松手才真正 seek，避免拖动中
+  // 反复跳播抖动；点按则直接 seek 到点按处。
+  var dragMs by remember { mutableStateOf<Long?>(null) }
 
   fun commit() {
     if (scrubDir == 0) return
@@ -865,7 +920,7 @@ private fun ProgressBar(
     }
   }
 
-  val shownMs = if (scrubDir != 0) previewMs else positionMs
+  val shownMs = dragMs ?: if (scrubDir != 0) previewMs else positionMs
   val fraction = if (durationMs > 0) (shownMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
   Column(
     modifier = Modifier
@@ -910,28 +965,71 @@ private fun ProgressBar(
       }
       .focusable(),
   ) {
-    Box(
+    // 触控区加高到 30dp（条本身仍细），手指好命中；点按定位、横向拖动预览、松手 seek。
+    BoxWithConstraints(
       modifier = Modifier
         .fillMaxWidth()
-        .height(if (focused) 6.dp else 3.dp)
-        .clip(RoundedCornerShape(3.dp))
-        .background(if (focused) AppColors.Card.copy(alpha = 0.9f) else AppColors.Card),
+        .height(30.dp)
+        .pointerInput(durationMs) {
+          if (durationMs <= 0) return@pointerInput
+          detectTapGestures { offset ->
+            val f = (offset.x / size.width).coerceIn(0f, 1f)
+            onSeek((f * durationMs).toLong())
+          }
+        }
+        .pointerInput(durationMs) {
+          if (durationMs <= 0) return@pointerInput
+          detectHorizontalDragGestures(
+            onDragStart = { offset ->
+              val f = (offset.x / size.width).coerceIn(0f, 1f)
+              dragMs = (f * durationMs).toLong()
+            },
+            onHorizontalDrag = { change, _ ->
+              change.consume()
+              val f = (change.position.x / size.width).coerceIn(0f, 1f)
+              dragMs = (f * durationMs).toLong()
+            },
+            onDragEnd = {
+              dragMs?.let { onSeek(it) }
+              dragMs = null
+            },
+            onDragCancel = { dragMs = null },
+          )
+        },
+      contentAlignment = Alignment.CenterStart,
     ) {
       Box(
         modifier = Modifier
-          .fillMaxWidth(fraction)
-          .fillMaxHeight()
-          .background(AppColors.AccentGreen),
+          .fillMaxWidth()
+          .height(if (focused || dragMs != null) 6.dp else 4.dp)
+          .clip(RoundedCornerShape(3.dp))
+          .background(if (focused) AppColors.Card.copy(alpha = 0.9f) else AppColors.Card),
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxWidth(fraction)
+            .fillMaxHeight()
+            .background(AppColors.AccentGreen),
+        )
+      }
+      // 拖动圆点：常驻显示（车机上提示这里可拖），拖动中放大一圈。
+      val thumbSize = if (dragMs != null) 20.dp else 15.dp
+      Box(
+        modifier = Modifier
+          .offset(x = (maxWidth * fraction - thumbSize / 2).coerceIn(0.dp, maxWidth - thumbSize))
+          .size(thumbSize)
+          .clip(CircleShape)
+          .background(Color.White),
       )
     }
     Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
       Text(
         fmt(shownMs),
-        color = if (focused) AppColors.AccentGreen else AppColors.TextMuted,
-        fontSize = 11.sp,
-        fontWeight = if (focused) FontWeight.Bold else FontWeight.Normal,
+        color = if (focused || dragMs != null) AppColors.AccentGreen else AppColors.TextMuted,
+        fontSize = 13.sp,
+        fontWeight = if (focused || dragMs != null) FontWeight.Bold else FontWeight.Normal,
       )
-      Text(fmt(durationMs), color = AppColors.TextMuted, fontSize = 11.sp)
+      Text(fmt(durationMs), color = AppColors.TextMuted, fontSize = 13.sp)
     }
   }
 }
@@ -990,6 +1088,27 @@ private fun LyricPane(
   }
 }
 
+/**
+ * 圆形返回按钮（车机触控）：播放页 / MV 页左上角。走 TvPill 所以触摸点按和遥控器确认键
+ * 都能触发；半透明底，不抢歌词和画面的视觉。
+ */
+@Composable
+private fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+  TvPill(
+    onClick = onClick,
+    modifier = modifier,
+    shape = CircleShape,
+    containerColor = Color.White.copy(alpha = 0.08f),
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(11.dp),
+  ) {
+    Icon(
+      Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+      contentDescription = "返回",
+      modifier = Modifier.size(26.dp),
+    )
+  }
+}
+
 @Composable
 private fun IconPill(
   icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -1003,11 +1122,11 @@ private fun IconPill(
     onClick = onClick,
     modifier = modifier,
     shape = androidx.compose.foundation.shape.CircleShape,
-    contentPadding = androidx.compose.foundation.layout.PaddingValues(if (large) 14.dp else 10.dp),
+    contentPadding = androidx.compose.foundation.layout.PaddingValues(if (large) 18.dp else 13.dp),
     selected = active,
     focusRequester = focusRequester,
   ) {
-    Icon(icon, contentDescription = null, modifier = Modifier.size(if (large) 30.dp else 22.dp))
+    Icon(icon, contentDescription = null, modifier = Modifier.size(if (large) 34.dp else 26.dp))
   }
 }
 

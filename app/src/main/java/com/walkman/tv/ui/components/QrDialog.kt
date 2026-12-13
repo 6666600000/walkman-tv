@@ -149,12 +149,13 @@ fun QrDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
+                // 关闭走 TvPill，车机触摸可点（不依赖返回键）。
                 TvPill(
                     onClick = { dismiss("关闭按钮") },
                     selected = true,
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 36.dp, vertical = 13.dp),
                 ) {
-                    Text("关闭", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("关闭", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

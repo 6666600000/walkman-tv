@@ -1,7 +1,12 @@
 package com.walkman.tv.ui.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,20 +15,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.walkman.tv.data.model.Quality
 import com.walkman.tv.data.model.SourceID
@@ -31,7 +40,11 @@ import com.walkman.tv.ui.theme.AppColors
 import coil.compose.AsyncImage
 
 /** A focusable surface with green border + scale on focus — base for cards and rows.
- *  Pass [onLongClick] to wire long-press OK (tv-material Surface picks it up natively). */
+ *  Pass [onLongClick] to wire long-press (touch or long-press OK).
+ *
+ *  车机触控版：同 TvPill，原 tv-material3 Surface 只认遥控器确认键，换成 Box +
+ *  combinedClickable 后触摸点按 / 长按与确认键统一，焦点视觉自己驱动。 */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TvFocusable(
     onClick: () -> Unit,
@@ -42,24 +55,33 @@ fun TvFocusable(
     onLongClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        onClick = onClick,
-        onLongClick = onLongClick,
-        modifier = modifier,
-        shape = ClickableSurfaceDefaults.shape(shape = shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = container,
-            focusedContainerColor = focusedContainer,
-            pressedContainerColor = focusedContainer,
-            contentColor = AppColors.TextPrimary,
-            focusedContentColor = AppColors.TextPrimary,
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
-        border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(2.dp, AppColors.AccentGreen), shape = shape),
-        ),
-        content = { content() },
-    )
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    var focused by remember { mutableStateOf(false) }
+    val active = focused || pressed
+    val scale by animateFloatAsState(if (focused) 1.04f else 1f, label = "focusableScale")
+    Box(
+        modifier = modifier
+            .onFocusChanged { focused = it.isFocused }
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .background(if (active) focusedContainer else container, shape)
+            .border(
+                width = if (active) 2.dp else 0.dp,
+                color = if (active) AppColors.AccentGreen else Color.Transparent,
+                shape = shape,
+            )
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            ),
+    ) {
+        CompositionLocalProvider(androidx.tv.material3.LocalContentColor provides AppColors.TextPrimary) {
+            content()
+        }
+    }
 }
 
 /** Album/cover artwork via Coil with a music-note placeholder. */
@@ -90,9 +112,9 @@ fun SourceChip(source: SourceID, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(50))
             .background(tint.copy(alpha = 0.16f))
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+            .padding(horizontal = 9.dp, vertical = 3.dp),
     ) {
-        Text(source.displayName, color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(source.displayName, color = tint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -108,9 +130,9 @@ fun QualityBadge(qualities: List<Quality>, modifier: Modifier = Modifier) {
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
             .background(tint.copy(alpha = 0.18f))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
+            .padding(horizontal = 7.dp, vertical = 2.dp),
     ) {
-        Text(label, color = tint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -124,7 +146,7 @@ fun LoadingState(modifier: Modifier = Modifier) {
 @Composable
 fun EmptyHint(text: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text, color = AppColors.TextSecondary, fontSize = 15.sp)
+        Text(text, color = AppColors.TextSecondary, fontSize = 17.sp)
     }
 }
 

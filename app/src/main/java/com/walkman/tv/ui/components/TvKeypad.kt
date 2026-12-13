@@ -77,8 +77,9 @@ private fun KeyButton(
     focusRequester: FocusRequester? = null,
     onClick: () -> Unit,
 ) {
-    // Letter/digit key = 44 wide, wide key = 92 (matches 2 letter slots + a gap).
-    // Letter row total: 6*44 + 5*4 = 284dp. Control row: 3*92 + 2*6 = 288dp ≈ 284dp.
+    // Letter/digit key = 50 wide, wide key = 106 (matches 2 letter slots + a gap).
+    // Letter row total: 6*50 + 5*4 = 320dp. Control row: 3*106 + 2*6 = 330dp ≈ 320dp.
+    // 车机触控版放大：键高 38→46dp，手指好命中。
     TvPill(
         onClick = onClick,
         selected = primary,
@@ -86,12 +87,12 @@ private fun KeyButton(
         contentPadding = PaddingValues(0.dp),
     ) {
         Box(
-            modifier = Modifier.size(width = if (wide) 92.dp else 44.dp, height = 38.dp),
+            modifier = Modifier.size(width = if (wide) 106.dp else 50.dp, height = 46.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 label,
-                fontSize = if (label.length == 1) 15.sp else 13.sp,
+                fontSize = if (label.length == 1) 17.sp else 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
             )

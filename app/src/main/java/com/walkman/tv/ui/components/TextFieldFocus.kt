@@ -1,7 +1,8 @@
 package com.walkman.tv.ui.components
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.focusable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -84,6 +85,9 @@ fun leaveField(focusManager: FocusManager, keyboard: SoftwareKeyboardController?
  *
  * 按返回键收起键盘，焦点回到外壳上（调用方不用再加 [leaveFieldOnBack]）。
  *
+ * 车机触控版：外壳加了 clickable，手指点按直接进编辑态（走同一个 LaunchedEffect 弹键盘流程）；
+ * 编辑中点按由里面的输入框自己消费（移光标），外壳的 clickable 不会重复触发。
+ *
  * [content] 收到的 Modifier 要加在真正的输入框上。
  */
 @Composable
@@ -128,7 +132,11 @@ fun TvTextFieldHost(
                 if (evt.type == KeyEventType.KeyUp) editing = true
                 true
             }
-            .focusable(),
+            // clickable 自带 focusable，遥控器焦点仍停在外壳上；点按 = 进编辑态。
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { if (!editing) editing = true },
     ) {
         content(
             Modifier

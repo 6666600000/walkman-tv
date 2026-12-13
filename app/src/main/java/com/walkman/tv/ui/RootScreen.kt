@@ -181,7 +181,7 @@ private fun ExitConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "确定要退出随便听吗？",
+                text = "确定要退出OneBeat吗？",
                 color = AppColors.TextSecondary,
                 fontSize = 14.sp,
             )
@@ -196,7 +196,7 @@ private fun ExitConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
                 TvPill(
                     onClick = onCancel,
                     focusRequester = cancelFocus,
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 13.dp),
                 ) {
                     Text("取消", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -204,7 +204,7 @@ private fun ExitConfirmDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
                     onClick = onConfirm,
                     selected = true,
                     accent = AppColors.Danger,  // 红色基调 — 让破坏性动作从「OK 绿」里拽出来
-                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 28.dp, vertical = 13.dp),
                 ) {
                     Text("确定", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }

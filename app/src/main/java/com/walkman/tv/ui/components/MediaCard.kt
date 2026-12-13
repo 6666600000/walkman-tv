@@ -25,17 +25,17 @@ fun MediaCard(
     onClick: () -> Unit,
 ) {
     TvFocusable(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(12.dp)) {
-        Column(modifier = Modifier.padding(8.dp)) {
+        Column(modifier = Modifier.padding(10.dp)) {
             Artwork(
                 picURL,
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                 shape = RoundedCornerShape(8.dp),
             )
-            Box(Modifier.padding(top = 6.dp)) {
+            Box(Modifier.padding(top = 8.dp)) {
                 Text(
                     title,
                     color = AppColors.TextPrimary,
-                    fontSize = 13.sp,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -45,7 +45,7 @@ fun MediaCard(
                 Text(
                     subtitle,
                     color = AppColors.TextMuted,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

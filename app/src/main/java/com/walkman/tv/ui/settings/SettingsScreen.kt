@@ -192,7 +192,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 modifier = Modifier.size(14.dp),
                             )
                             Spacer(Modifier.width(6.dp))
-                            Text(q.displayName, fontSize = 13.sp)
+                            Text(q.displayName, fontSize = 15.sp)
                         }
                     }
                 }
@@ -218,7 +218,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         },
                         selected = active,
                     ) {
-                        Text(src.displayName, fontSize = 13.sp)
+                        Text(src.displayName, fontSize = 15.sp)
                     }
                 }
             }
@@ -252,7 +252,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         onClick = { scope.launch { appContainer.settingsStore.update { it.copy(lyricSize = size) } } },
                         selected = settings.lyricSize == size,
                     ) {
-                        Text(size.label, fontSize = 13.sp)
+                        Text(size.label, fontSize = 15.sp)
                     }
                 }
             }
@@ -265,7 +265,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         onClick = { scope.launch { appContainer.settingsStore.update { it.copy(vinylColor = color) } } },
                         selected = settings.vinylColor == color,
                     ) {
-                        Text(color.label, fontSize = 13.sp)
+                        Text(color.label, fontSize = 15.sp)
                     }
                 }
             }
@@ -279,7 +279,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             Text(
                 "开启后，播放页 5 秒无操作自动隐藏进度条和播放按钮，按方向键或确认键重新显示。",
                 color = AppColors.TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
             )
         }
 
@@ -316,7 +316,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         },
                         selected = !usingTree && path == currentPath,
                     ) {
-                        Text(opt.label, fontSize = 13.sp)
+                        Text(opt.label, fontSize = 15.sp)
                     }
                 }
                 // Pick any folder via the in-app browser (incl. USB/SD) — no SAF needed.
@@ -324,15 +324,15 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     onClick = { openDownloadPicker() },
                     selected = usingTree || usingCustomFolder,
                 ) {
-                    Text("选择其他文件夹…", fontSize = 13.sp)
+                    Text("选择其他文件夹…", fontSize = 15.sp)
                 }
             }
             if (dlPermHint) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "需要存储写入权限：请在系统设置里为「随便听」开启文件访问（或允许存储权限），返回后再点选择。",
+                    "需要存储写入权限：请在系统设置里为「OneBeat」开启文件访问（或允许存储权限），返回后再点选择。",
                     color = AppColors.Warning,
-                    fontSize = 11.sp,
+                    fontSize = 12.5.sp,
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -346,7 +346,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     else -> currentPath ?: "（应用默认音乐目录）"
                 },
                 color = AppColors.TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
             )
             Text(
                 if (usingTree || usingCustomFolder) {
@@ -355,7 +355,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     "存储卷目录在应用专属空间（卸载会清除、不易在文件管理器看到）；想存到可见位置请点「选择其他文件夹」。切换只影响之后的下载，已下载的仍可正常播放。"
                 },
                 color = AppColors.TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
             )
         }
 
@@ -366,7 +366,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         onClick = { scope.launch { appContainer.settingsStore.update { it.copy(maxConcurrentDownloads = n) } } },
                         selected = settings.maxConcurrentDownloads == n,
                     ) {
-                        Text("$n", fontSize = 13.sp)
+                        Text("$n", fontSize = 15.sp)
                     }
                 }
             }
@@ -374,7 +374,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             Text(
                 "同时下载的最大歌曲数（批量下载时排队，越大越快但越占带宽）。默认 3。",
                 color = AppColors.TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
             )
         }
 
@@ -386,7 +386,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             Text(
                 "开启后，对歌单「下载全部」时，已下载但音质与所选不同的歌会按新音质重新下载（如 128k 升级到 FLAC）；关闭则一律跳过已下载。默认开启。",
                 color = AppColors.TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
             )
         }
 
@@ -394,7 +394,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             Text(
                 "粘贴 URL 自动远程拉取；直接粘贴脚本则按 JS 代码导入；或上传 .js 文件；扫码可在手机/电脑操作。",
                 color = AppColors.TextMuted,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TvTextFieldHost(modifier = Modifier.weight(1f), shape = RoundedCornerShape(4.dp)) { fieldModifier ->
@@ -423,7 +423,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     selected = true,
                     focusRequester = importFocus,
                 ) {
-                    Text("导入", fontSize = 14.sp)
+                    Text("导入", fontSize = 15.sp)
                 }
                 Spacer(Modifier.width(8.dp))
                 TvPill(
@@ -432,12 +432,12 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                             filePicker.launch(arrayOf("application/javascript", "text/javascript", "application/x-javascript", "text/plain", "*/*"))
                         }.onFailure { status = "未找到可用的文件选择器" }
                     },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("上传文件", fontSize = 13.sp)
+                        Text("上传文件", fontSize = 15.sp)
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -449,11 +449,11 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     Icon(Icons.Filled.QrCode2, contentDescription = "扫码导入", modifier = Modifier.size(22.dp))
                 }
             }
-            status?.let { Text(it, color = AppColors.TextSecondary, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
+            status?.let { Text(it, color = AppColors.TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp)) }
 
             Spacer(Modifier.padding(top = 6.dp))
             if (scripts.isEmpty()) {
-                Text("尚未导入任何脚本", color = AppColors.TextMuted, fontSize = 13.sp)
+                Text("尚未导入任何脚本", color = AppColors.TextMuted, fontSize = 15.sp)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     scripts.forEach { s ->
@@ -475,13 +475,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text(s.name, color = AppColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                        Text("v${s.version}  ${s.author}", color = AppColors.TextMuted, fontSize = 12.sp)
+                                        Text(s.name, color = AppColors.TextPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                                        Text("v${s.version}  ${s.author}", color = AppColors.TextMuted, fontSize = 13.sp)
                                     }
                                     Text(
                                         if (s.enabled) "已启用" else "已停用",
                                         color = if (s.enabled) AppColors.AccentGreen else AppColors.TextMuted,
-                                        fontSize = 12.sp,
+                                        fontSize = 13.sp,
                                     )
                                 }
                             }
@@ -509,7 +509,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                     },
                                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                                 ) {
-                                    Text(if (updatingId == s.id) "更新中…" else "更新", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(if (updatingId == s.id) "更新中…" else "更新", fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.width(8.dp))
                             }
@@ -517,7 +517,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                                 onClick = { pendingDelete = s },
                                 accent = AppColors.Danger,
                                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                            ) { Text("删除", fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                            ) { Text("删除", fontSize = 15.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
@@ -532,7 +532,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             Text(
                 "排查音源等问题时开启，平时不需要。目前包括：播放页歌手名下方显示获取播放地址、播放失败自动跳过、换音源等状态。",
                 color = AppColors.TextMuted,
-                fontSize = 11.sp,
+                fontSize = 12.5.sp,
             )
         }
 
@@ -666,28 +666,28 @@ private fun UpdateSection() {
     // Note: auto-launching the installer on download-complete is handled globally in RootScreen.
 
     Section("检查更新") {
-        Text("当前版本 v${mgr.currentVersion}", color = AppColors.TextSecondary, fontSize = 13.sp)
+        Text("当前版本 v${mgr.currentVersion}", color = AppColors.TextSecondary, fontSize = 15.sp)
 
         // Status line — plain text, no focusable, so it can freely swap per state.
         when (val s = state) {
             is UpdateState.Checking ->
-                Text("正在检查更新…", color = AppColors.TextMuted, fontSize = 13.sp)
+                Text("正在检查更新…", color = AppColors.TextMuted, fontSize = 15.sp)
             is UpdateState.UpToDate ->
-                Text("已是最新版本", color = AppColors.AccentGreen, fontSize = 13.sp)
+                Text("已是最新版本", color = AppColors.AccentGreen, fontSize = 15.sp)
             is UpdateState.Failed ->
-                Text("检查失败：${s.message}", color = AppColors.Danger, fontSize = 12.sp)
+                Text("检查失败：${s.message}", color = AppColors.Danger, fontSize = 13.sp)
             is UpdateState.Available -> {
-                Text("发现新版本 v${s.release.versionName}", color = AppColors.AccentGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("发现新版本 v${s.release.versionName}", color = AppColors.AccentGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 if (s.release.notes.isNotBlank()) {
-                    Text(s.release.notes, color = AppColors.TextMuted, fontSize = 12.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                    Text(s.release.notes, color = AppColors.TextMuted, fontSize = 13.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 }
             }
             is UpdateState.Downloaded -> {
-                Text("下载完成", color = AppColors.AccentGreen, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text("下载完成", color = AppColors.AccentGreen, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 if (permHint) {
                     Text(
-                        "请在系统弹出的设置里允许「随便听」安装未知应用，返回后再点「立即安装」。",
-                        color = AppColors.Warning, fontSize = 12.sp,
+                        "请在系统弹出的设置里允许「OneBeat」安装未知应用，返回后再点「立即安装」。",
+                        color = AppColors.Warning, fontSize = 13.sp,
                     )
                 }
             }
@@ -719,14 +719,14 @@ private fun UpdateSection() {
                 }
             },
             selected = true,
-        ) { Text(actionLabel, fontSize = 14.sp) }
+        ) { Text(actionLabel, fontSize = 15.sp) }
     }
 }
 
 @Composable
 private fun Section(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, color = AppColors.AccentGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = AppColors.AccentGreen, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         content()
     }
 }
@@ -734,9 +734,9 @@ private fun Section(title: String, modifier: Modifier = Modifier, content: @Comp
 @Composable
 private fun ToggleRow(label: String, on: Boolean, onToggle: () -> Unit) {
     TvFocusable(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = AppColors.TextPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Text(if (on) "开" else "关", color = if (on) AppColors.AccentGreen else AppColors.TextMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = AppColors.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+            Text(if (on) "开" else "关", color = if (on) AppColors.AccentGreen else AppColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -771,12 +771,12 @@ private fun DeleteScriptConfirmDialog(
                 .background(AppColors.BgPanel)
                 .padding(horizontal = 24.dp, vertical = 22.dp),
         ) {
-            Text("删除自定义音源", color = AppColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("删除自定义音源", color = AppColors.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Text(
                 "确定要删除「$scriptName」吗？删除后需要重新导入才能使用。",
                 color = AppColors.TextSecondary,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
             )
             Spacer(Modifier.height(22.dp))
             Row(
@@ -786,17 +786,17 @@ private fun DeleteScriptConfirmDialog(
                 TvPill(
                     onClick = onCancel,
                     focusRequester = cancelFocus,
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 13.dp),
                 ) {
-                    Text("取消", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("取消", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 TvPill(
                     onClick = onConfirm,
                     selected = true,
                     accent = AppColors.Danger,
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 13.dp),
                 ) {
-                    Text("确定", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("确定", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

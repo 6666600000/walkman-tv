@@ -70,7 +70,7 @@ fun LeaderboardScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
                             TvPill(
                                 onClick = { source = s },
                                 selected = source == s,
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 11.dp),
                             ) { Text(s.displayName, fontSize = 11.sp) }
                         }
                     }

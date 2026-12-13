@@ -107,14 +107,14 @@ fun FolderBrowser(onPick: (File) -> Unit, onCancel: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                TvPill(onClick = onCancel, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)) {
+                TvPill(onClick = onCancel, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)) {
                     Text("取消", fontSize = 13.sp)
                 }
                 if (current != null) {
                     TvPill(
                         onClick = { onPick(current) },
                         selected = true,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 12.dp),
                     ) {
                         Text("选此文件夹", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
