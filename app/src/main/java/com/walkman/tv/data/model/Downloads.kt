@@ -10,7 +10,6 @@ import java.util.UUID
  * - [DownloadRecord] tracks one downloaded (or in-progress / failed) song. Stored in a
  *   map keyed by [Track.id] inside [com.walkman.tv.data.store.DownloadStore].
  * - [DownloadFolder] groups multiple records — a user-visible "downloaded sub-playlist."
- * - [LocalFolderRecord] anchors a SAF-imported tree to its persistent permission Uri.
  */
 
 enum class DownloadStatus {
@@ -67,14 +66,6 @@ data class TrackDetails(
     val company: String? = null,
     /** Higher-resolution cover URL than [Track.picURL] when the source has one. */
     val hiResCoverURL: String? = null,
-)
-
-@Serializable
-data class LocalFolderRecord(
-    val id: String = UUID.randomUUID().toString(),
-    var name: String,
-    /** Persistent SAF tree-Uri string. Use [android.net.Uri.parse] to revive. */
-    val persistedUriString: String,
 )
 
 /**

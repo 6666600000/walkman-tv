@@ -66,6 +66,10 @@ class MainActivity : ComponentActivity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (App.container.events.keyInterceptor?.invoke(event) == true) return true
+        // 车机方向盘媒体键前台兜底：部分车机把方控 KeyEvent 直接派发给前台
+        // Activity，MediaSession 收不到；媒体键首次按下时消费并转给
+        // PlaybackController（长按重复/ACTION_UP 不触发，见 CarMediaKeyDispatcher）。
+        if (com.walkman.tv.playback.CarMediaKeyDispatcher.handleKeyEvent(event)) return true
         return super.dispatchKeyEvent(event)
     }
 

@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -80,7 +79,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
     val userLists by appContainer.libraryStore.userLists.collectAsState()
 
     var tab by remember { mutableStateOf(TAB_FAVORITES) }
-    var showLocalImport by remember { mutableStateOf(false) }
     var showSonglistImport by remember { mutableStateOf(false) }
     val downloadStore = appContainer.downloadStore
     val downloadFolders by downloadStore.folders.collectAsState()
@@ -141,12 +139,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
             ) {
                 Text("+ 导入歌单", fontSize = 12.sp)
             }
-            TvPill(
-                onClick = { showLocalImport = true },
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 11.dp),
-            ) {
-                Text("+ 导入本地", fontSize = 12.sp)
-            }
         }
         Spacer(Modifier.padding(top = 6.dp))
 
@@ -193,9 +185,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
         }
     }
 
-    if (showLocalImport) {
-        com.walkman.tv.ui.components.LocalImportDialog(onDismiss = { showLocalImport = false })
-    }
     if (showSonglistImport) {
         com.walkman.tv.ui.components.SonglistImportDialog(onDismiss = { showSonglistImport = false })
     }
@@ -417,12 +406,6 @@ private fun PlaylistDetailPane(
     val refreshing = playlist.id in refreshingIds
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
-    val rescanProgress by com.walkman.tv.playback.local.LocalPlaylistRescan.progress.collectAsState()
-    val scanning = rescanProgress[playlist.id]
-    val canRescan = remember(playlist.tracks) {
-        com.walkman.tv.playback.local.LocalPlaylistRescan
-            .rescannableFolders(playlist, appContainer.localMusicStore).isNotEmpty()
-    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
@@ -494,31 +477,6 @@ private fun PlaylistDetailPane(
                                 Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(if (refreshing) "更新中…" else "更新歌单", fontSize = 12.sp)
-                            }
-                        }
-                    }
-                    if (canRescan) {
-                        TvPill(
-                            onClick = {
-                                // App-scoped like 更新歌单: leaving the page doesn't abort the scan.
-                                com.walkman.tv.playback.local.LocalPlaylistRescan.start(
-                                    playlist = playlist,
-                                    local = appContainer.localMusicStore,
-                                    library = appContainer.libraryStore,
-                                    scope = appContainer.appScope,
-                                ) { msg ->
-                                    android.widget.Toast.makeText(appContext, msg, android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            },
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    if (scanning != null) "扫描中 ${(scanning * 100).toInt()}%" else "重新扫描",
-                                    fontSize = 12.sp,
-                                )
                             }
                         }
                     }

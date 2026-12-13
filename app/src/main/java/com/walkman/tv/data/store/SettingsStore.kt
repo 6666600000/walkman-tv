@@ -52,6 +52,9 @@ data class Settings(
     /** 显示调试信息: app-wide switch for diagnostic UI (off by default). Currently: the player's
      *  status line (正在获取播放地址 / 播放失败已跳过 / 已换音源 …). Gate future debug UI on it too. */
     val showDebugInfo: Boolean = false,
+    /** 车机方控（Flyme Auto / ECARX EAS 媒体中心 + KeyEvent/私有广播兜底）。默认开；
+     *  非 ECARX 设备上 EAS 连接失败自动休眠，关掉则三条方控路径全部停用。 */
+    val carMediaCenterEnabled: Boolean = true,
     /** Absolute path of the chosen download root (a writable storage volume). null ⇒ default
      *  app-scoped Music dir on primary storage. See DownloadStore.availableRoots(). */
     val customDownloadDir: String? = null,

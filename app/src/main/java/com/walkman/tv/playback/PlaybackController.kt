@@ -89,8 +89,8 @@ class PlaybackController(
     /**
      * Optional local-first URL resolver. When set, [playAt] checks it before going to
      * [SourceManager]. Wired by [com.walkman.tv.di.AppContainer] to point at
-     * DownloadStore.localFile + LocalMusicStore.fileUri so already-downloaded songs and
-     * SAF-imported tracks skip the online resolve cascade entirely.
+     * DownloadStore.localPlayableUri so already-downloaded songs skip the online
+     * resolve cascade entirely.
      *
      * Returns a uri string (`file://...`, `content://...`) or null if the track isn't local.
      */
@@ -551,6 +551,16 @@ class PlaybackController(
         } else {
             player.play()
         }
+    }
+
+    /** 外部播控（车机方控/媒体中心）的明确播放：已在播则不动，未播走 [togglePlay] 的冷启动路径。 */
+    fun play() {
+        if (!player.isPlaying) togglePlay()
+    }
+
+    /** 外部播控（车机方控/媒体中心）的明确暂停。 */
+    fun pause() {
+        if (player.isPlaying) player.pause()
     }
 
     fun next() {

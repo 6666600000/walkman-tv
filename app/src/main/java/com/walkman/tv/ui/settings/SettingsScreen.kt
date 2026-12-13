@@ -239,6 +239,18 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         }
 
+        Section("车机方控") {
+            ToggleRow("车机方控（Flyme Auto / EAS）", settings.carMediaCenterEnabled) {
+                scope.launch { appContainer.settingsStore.update { it.copy(carMediaCenterEnabled = !it.carMediaCenterEnabled) } }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "仅 Flyme Auto / ECARX 车机有效：方向盘切歌、播放暂停与 HUD 歌词经车机媒体中心下发。非车机设备自动休眠，无副作用。",
+                color = AppColors.TextMuted,
+                fontSize = 12.5.sp,
+            )
+        }
+
         Section("歌词翻译") {
             ToggleRow("显示歌词翻译（外语歌有翻译时在每句下方显示）", settings.showLyricTranslation) {
                 scope.launch { appContainer.settingsStore.update { it.copy(showLyricTranslation = !it.showLyricTranslation) } }

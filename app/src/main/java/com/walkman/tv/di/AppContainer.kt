@@ -102,9 +102,6 @@ class AppContainer(val appContext: Context) {
     val downloadStore: com.walkman.tv.data.store.DownloadStore by lazy {
         com.walkman.tv.data.store.DownloadStore(appContext)
     }
-    val localFolderStore: com.walkman.tv.data.store.LocalFolderStore by lazy {
-        com.walkman.tv.data.store.LocalFolderStore(appContext)
-    }
     val downloadCoordinator: com.walkman.tv.playback.download.DownloadCoordinator by lazy {
         com.walkman.tv.playback.download.DownloadCoordinator(
             store = downloadStore,
@@ -115,14 +112,6 @@ class AppContainer(val appContext: Context) {
             catalogHttp = catalogHttp,
         )
     }
-    val localMusicStore: com.walkman.tv.playback.local.LocalMusicStore by lazy {
-        com.walkman.tv.playback.local.LocalMusicStore(
-            context = appContext,
-            localFolderStore = localFolderStore,
-            coverCache = coverCache,
-        )
-    }
-
     /** Process-lived scope used for operations that mustn't be cancelled by a UI navigation
      *  (e.g. settings → script delete). Public so screens can opt into it explicitly. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -138,7 +127,7 @@ class AppContainer(val appContext: Context) {
             playbackController.onTrackStarted = { track ->
                 appScope.launch { libraryStore.recordHistory(track) }
             }
-            // Local-first URL resolver — downloads + SAF imports skip the online cascade.
+            // Local-first URL resolver — downloads skip the online cascade.
             // Doubles as the play-time file check: if a COMPLETED download's file is gone we
             // flag it missing (badge disappears, 已下载 tab shows 文件缺失) and fall through to
             // the online cascade; if it's there we clear any stale missing flag.
@@ -152,7 +141,7 @@ class AppContainer(val appContext: Context) {
                     }
                     else -> {
                         if (downloadStore.isDownloaded(track.id)) downloadStore.markMissing(track.id)
-                        localMusicStore.fileUri(track)?.toString()
+                        null
                     }
                 }
             }
@@ -236,7 +225,6 @@ class AppContainer(val appContext: Context) {
             searchHistoryStore.load()
             coverCache.loadAll()
             downloadStore.loadAll()
-            localFolderStore.loadAll()
 
             // Restore last session's queue + index + playing state. Run after scripts load so
             // any custom-source needed to resolve URLs is ready.
