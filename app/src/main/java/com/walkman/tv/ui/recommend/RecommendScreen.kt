@@ -18,11 +18,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,22 +45,27 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import com.walkman.tv.data.model.BoardInfo
+import com.walkman.tv.data.model.SourceID
+import com.walkman.tv.data.model.Track
 import com.walkman.tv.ui.NavSection
 import com.walkman.tv.ui.appContainer
+import com.walkman.tv.ui.components.Artwork
 import com.walkman.tv.ui.components.TvFocusable
 import com.walkman.tv.ui.components.TvPill
 import com.walkman.tv.ui.theme.AppColors
 import kotlinx.coroutines.launch
 
 /**
- * 推荐页 v2（参考 QQ音乐车机版）：顶部大搜索框 + 三块快捷磁贴（我喜欢的 / 播放历史 /
- * 排行榜）+ 推荐歌单 / 排行榜区块纵向滚动。原左侧正在播放面板与 hero 轮播已去掉，
- * 播放控制由全局底部播放条承担。
+ * 推荐页 v3（参考酷我音乐车机版）：左侧大播放卡常驻 + 右侧内容纵向滚动
+ * （三块快捷磁贴 / 为你推荐歌曲行 / 四平台榜单磁贴 / 推荐歌单）。
+ * 顶部导航与搜索框在 RootScreen 的 TopNav；无全局底部播放条。
  */
 @Composable
 fun RecommendScreen(
   onNavigate: (NavSection) -> Unit,
   onOpenPlayer: () -> Unit,
+  onOpenQueue: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val settings by appContainer.settingsStore.settings.collectAsState()
@@ -71,6 +76,22 @@ fun RecommendScreen(
 
   LaunchedEffect(settings.homeSources) {
     appContainer.homeStore.loadIfNeeded(settings.homeSources)
+  }
+
+  // 「为你推荐」歌曲行数据：首页状态里只有歌单/榜单列表、没有单曲，
+  // 取第一个榜单（源顺序酷我优先）的歌曲当推荐行，点行整榜入队播放。
+  val recommendBoard = home.boards.firstOrNull()
+  var recommendTracks by remember { mutableStateOf<List<Track>>(emptyList()) }
+  var recommendBoardId by remember { mutableStateOf<String?>(null) }
+  LaunchedEffect(recommendBoard?.let { "${it.source.key}_${it.id}" }) {
+    val board = recommendBoard ?: return@LaunchedEffect
+    val key = "${board.source.key}_${board.id}"
+    if (recommendBoardId == key) return@LaunchedEffect
+    val svc = appContainer.boards.serviceFor(board.source)
+    val tracks = runCatching { svc?.fetchTracks(board.bangid, 1) ?: emptyList() }
+      .getOrDefault(emptyList())
+    recommendTracks = tracks
+    recommendBoardId = key
   }
 
   val activeLabel = home.sources.joinToString(" · ") { it.displayName }
@@ -90,7 +111,7 @@ fun RecommendScreen(
     }
   }
 
-  fun openBoard(board: com.walkman.tv.data.model.BoardInfo) {
+  fun openBoard(board: BoardInfo) {
     if (loadingDetail) return
     scope.launch {
       loadingDetail = true
@@ -106,36 +127,54 @@ fun RecommendScreen(
   }
 
   Box(modifier = modifier.fillMaxSize()) {
-    LazyColumn(
-      modifier = Modifier.fillMaxSize().focusGroup(),
-      contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
-      verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-      item { SearchEntryBar { onNavigate(NavSection.Search) } }
-      item { ShortcutTiles(onNavigate) }
-      when {
-        settings.homeSources.isEmpty() -> item { NoSourcesHint(onNavigate) }
-        home.isLoading && home.recommendations.isEmpty() && home.boards.isEmpty() ->
-          item { LoadingPlaceholder() }
-        else -> {
-          if (home.recommendations.isNotEmpty()) {
-            item {
-              SectionHeader("推荐歌单", activeLabel, trailing = "查看全部") {
-                onNavigate(NavSection.Songlist)
+    Row(modifier = Modifier.fillMaxSize().padding(vertical = 14.dp)) {
+      NowPlayingCard(onOpenPlayer = onOpenPlayer, onOpenQueue = onOpenQueue)
+      Spacer(Modifier.width(18.dp))
+      LazyColumn(
+        modifier = Modifier.weight(1f).fillMaxHeight().focusGroup(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+      ) {
+        item { ShortcutTiles(onNavigate) }
+        when {
+          settings.homeSources.isEmpty() -> item { NoSourcesHint(onNavigate) }
+          home.isLoading && home.recommendations.isEmpty() && home.boards.isEmpty() ->
+            item { LoadingPlaceholder() }
+          else -> {
+            if (recommendTracks.isNotEmpty()) {
+              item {
+                SectionHeader(
+                  "为你推荐",
+                  recommendBoard?.let { "${it.source.displayName} · ${it.name}" },
+                  trailing = null,
+                ) {}
+              }
+              itemsIndexed(recommendTracks.take(4), key = { index, t -> "${index}_${t.id}" }) { index, track ->
+                RecommendTrackRow(track) {
+                  appContainer.playbackController.setQueue(recommendTracks, index, true)
+                }
               }
             }
-            item {
-              SonglistRow(home.recommendations) { info -> openSonglist(info) }
-            }
-          }
-          if (home.boards.isNotEmpty()) {
-            item {
-              SectionHeader("排行榜", activeLabel, trailing = "查看全部") {
-                onNavigate(NavSection.Leaderboard)
+            val chartTiles = chartTilesFor(home.boards)
+            if (chartTiles.isNotEmpty()) {
+              item {
+                SectionHeader("排行榜", activeLabel, trailing = "查看全部") {
+                  onNavigate(NavSection.Leaderboard)
+                }
+              }
+              item {
+                ChartTiles(chartTiles) { board -> openBoard(board) }
               }
             }
-            item {
-              BoardRow(home.boards) { board -> openBoard(board) }
+            if (home.recommendations.isNotEmpty()) {
+              item {
+                SectionHeader("推荐歌单", activeLabel, trailing = "查看全部") {
+                  onNavigate(NavSection.Songlist)
+                }
+              }
+              item {
+                SonglistRow(home.recommendations) { info -> openSonglist(info) }
+              }
             }
           }
         }
@@ -154,42 +193,12 @@ fun RecommendScreen(
   }
 }
 
-private data class DetailView(val title: String, val subtitle: String?, val tracks: List<com.walkman.tv.data.model.Track>)
-
-/** 顶部大搜索框（点按进搜索页）。 */
-@Composable
-private fun SearchEntryBar(onClick: () -> Unit) {
-  TvFocusable(
-    onClick = onClick,
-    shape = RoundedCornerShape(50),
-    container = Color.White.copy(alpha = 0.08f),
-    focusedContainer = AppColors.CardElevated,
-    modifier = Modifier.fillMaxWidth().height(48.dp),
-  ) {
-    Row(
-      modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      Icon(
-        Icons.Filled.Search,
-        contentDescription = null,
-        tint = AppColors.TextMuted,
-        modifier = Modifier.size(22.dp),
-      )
-      Spacer(Modifier.width(10.dp))
-      Text(
-        "搜索歌曲、歌手、歌单",
-        color = AppColors.TextMuted,
-        fontSize = 16.sp,
-      )
-    }
-  }
-}
+private data class DetailView(val title: String, val subtitle: String?, val tracks: List<Track>)
 
 /**
  * 三块大快捷磁贴。点磁贴进对应页；点右下白色播放钮直接播放：
  * 我喜欢的 / 播放历史 用现有 libraryStore 数据 setQueue 播放（空则进我的列表），
- * 排行榜没有可直接播放的队列，播放钮同磁贴切到排行榜 tab。
+ * 歌单广场没有可直接播放的队列，播放钮同磁贴切到歌单 tab。
  */
 @Composable
 private fun ShortcutTiles(onNavigate: (NavSection) -> Unit) {
@@ -197,7 +206,7 @@ private fun ShortcutTiles(onNavigate: (NavSection) -> Unit) {
   val history by appContainer.libraryStore.history.collectAsState()
   val controller = appContainer.playbackController
   Row(
-    modifier = Modifier.fillMaxWidth().height(96.dp),
+    modifier = Modifier.fillMaxWidth().height(92.dp),
     horizontalArrangement = Arrangement.spacedBy(14.dp),
   ) {
     ShortcutTile(
@@ -223,12 +232,12 @@ private fun ShortcutTiles(onNavigate: (NavSection) -> Unit) {
       },
     )
     ShortcutTile(
-      title = "排行榜",
-      subtitle = "各平台热榜",
+      title = "歌单广场",
+      subtitle = "四平台歌单",
       colors = listOf(Color(0xFF2EA36B), Color(0xFF1D7A52)),
       modifier = Modifier.weight(1f),
-      onClick = { onNavigate(NavSection.Leaderboard) },
-      onPlay = { onNavigate(NavSection.Leaderboard) },
+      onClick = { onNavigate(NavSection.Songlist) },
+      onPlay = { onNavigate(NavSection.Songlist) },
     )
   }
 }
@@ -258,7 +267,7 @@ private fun ShortcutTile(
       Column(
         modifier = Modifier
           .align(Alignment.CenterStart)
-          .padding(start = 20.dp),
+          .padding(start = 20.dp, end = 64.dp),
       ) {
         Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(5.dp))
@@ -278,6 +287,136 @@ private fun ShortcutTile(
           tint = Color(0xFF141A20),
           modifier = Modifier.size(24.dp),
         )
+      }
+    }
+  }
+}
+
+/** 「为你推荐」歌曲行：小封面 + 歌名/歌手 + 右侧绿播放钮，整行点按播放。 */
+@Composable
+private fun RecommendTrackRow(track: Track, onPlay: () -> Unit) {
+  TvFocusable(
+    onClick = onPlay,
+    shape = RoundedCornerShape(14.dp),
+    container = Color.White.copy(alpha = 0.05f),
+    focusedContainer = AppColors.CardElevated,
+    modifier = Modifier.fillMaxWidth().height(64.dp),
+  ) {
+    Row(
+      modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Artwork(track.picURL, modifier = Modifier.size(44.dp), shape = RoundedCornerShape(8.dp))
+      Spacer(Modifier.width(14.dp))
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          track.name,
+          color = AppColors.TextPrimary,
+          fontSize = 17.sp,
+          fontWeight = FontWeight.SemiBold,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+          track.singer,
+          color = AppColors.TextMuted,
+          fontSize = 14.sp,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+        )
+      }
+      Box(
+        modifier = Modifier
+          .size(40.dp)
+          .clip(CircleShape)
+          .background(AppColors.AccentGreen.copy(alpha = 0.18f)),
+        contentAlignment = Alignment.Center,
+      ) {
+        Icon(
+          Icons.Filled.PlayArrow,
+          contentDescription = "播放${track.name}",
+          tint = AppColors.AccentGreen,
+          modifier = Modifier.size(22.dp),
+        )
+      }
+    }
+  }
+}
+
+private data class ChartTile(val board: BoardInfo, val colors: List<Color>)
+
+/**
+ * 四平台榜单磁贴：每平台取首页榜单列表里的第一个榜（真实榜名），
+ * 颜色按效果图（酷我橙 / 网易红 / QQ蓝 / 酷狗紫）。平台没勾选或没榜就不出磁贴。
+ */
+private fun chartTilesFor(boards: List<BoardInfo>): List<ChartTile> {
+  val spec = listOf(
+    SourceID.KW to listOf(Color(0xFFF08C3C), Color(0xFFD65428)),
+    SourceID.WY to listOf(Color(0xFFDE5460), Color(0xFFA82C42)),
+    SourceID.TX to listOf(Color(0xFF54A0DE), Color(0xFF3464BE)),
+    SourceID.KG to listOf(Color(0xFF785ADC), Color(0xFF5038B4)),
+  )
+  return spec.mapNotNull { (source, colors) ->
+    boards.firstOrNull { it.source == source }?.let { ChartTile(it, colors) }
+  }
+}
+
+@Composable
+private fun ChartTiles(tiles: List<ChartTile>, onSelect: (BoardInfo) -> Unit) {
+  Row(
+    modifier = Modifier.fillMaxWidth().height(92.dp),
+    horizontalArrangement = Arrangement.spacedBy(14.dp),
+  ) {
+    tiles.forEach { tile ->
+      TvFocusable(
+        onClick = { onSelect(tile.board) },
+        shape = RoundedCornerShape(16.dp),
+        container = Color.Transparent,
+        focusedContainer = Color.Transparent,
+        modifier = Modifier.weight(1f).fillMaxHeight(),
+      ) {
+        Box(
+          modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(tile.colors)),
+        ) {
+          Column(
+            modifier = Modifier
+              .align(Alignment.TopStart)
+              .padding(start = 16.dp, top = 14.dp, end = 12.dp),
+          ) {
+            Text(
+              tile.board.name,
+              color = Color.White,
+              fontSize = 18.sp,
+              fontWeight = FontWeight.Bold,
+              maxLines = 2,
+              overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+              tile.board.source.displayName,
+              color = Color.White.copy(alpha = 0.85f),
+              fontSize = 13.sp,
+            )
+          }
+          Box(
+            modifier = Modifier
+              .align(Alignment.BottomEnd)
+              .padding(end = 12.dp, bottom = 12.dp)
+              .size(36.dp)
+              .clip(CircleShape)
+              .background(Color.White),
+            contentAlignment = Alignment.Center,
+          ) {
+            Icon(
+              Icons.Filled.PlayArrow,
+              contentDescription = null,
+              tint = Color(0xFF141A20),
+              modifier = Modifier.size(20.dp),
+            )
+          }
+        }
       }
     }
   }
@@ -336,27 +475,6 @@ private fun SonglistRow(items: List<com.walkman.tv.data.model.SonglistInfo>, onS
         ).joinToString(" · "),
         fallbackTint = info.source.tintColor(),
         onClick = { onSelect(info) },
-      )
-    }
-  }
-}
-
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-@Composable
-private fun BoardRow(items: List<com.walkman.tv.data.model.BoardInfo>, onSelect: (com.walkman.tv.data.model.BoardInfo) -> Unit) {
-  val unique = remember(items) { items.distinctBy { "${it.source.key}_${it.id}" } }
-  LazyRow(
-    modifier = Modifier.focusRestorer(),
-    horizontalArrangement = Arrangement.spacedBy(14.dp),
-    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-  ) {
-    items(unique, key = { "${it.source.key}_${it.id}" }) { board ->
-      AlbumCard(
-        picURL = board.picURL,
-        title = board.name,
-        subtitle = board.source.displayName,
-        fallbackTint = board.source.tintColor(),
-        onClick = { onSelect(board) },
       )
     }
   }

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,8 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import com.walkman.tv.ui.components.PlaybackBar
-import com.walkman.tv.ui.components.SideNav
+import com.walkman.tv.ui.components.TopNav
 import com.walkman.tv.ui.leaderboard.LeaderboardScreen
 import com.walkman.tv.ui.library.LibraryScreen
 import com.walkman.tv.ui.player.PlayerScreen
@@ -53,7 +51,7 @@ import com.walkman.tv.playback.update.UpdateState
 fun RootScreen(modifier: Modifier = Modifier) {
     var section by remember { mutableStateOf(NavSection.Recommend) }
     var showPlayer by remember { mutableStateOf(false) }
-    // 底部播放条的队列按钮：进全屏播放页并直接打开队列抽屉
+    // 首页播放卡的队列按钮：进全屏播放页并直接打开队列抽屉
     var playerOpenQueue by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
     val recommendFocus = remember { FocusRequester() }
@@ -87,32 +85,29 @@ fun RootScreen(modifier: Modifier = Modifier) {
     }
 
     Box(modifier = modifier) {
-        // v2 全局布局（参考 QQ音乐车机版）：左侧竖导航 + 内容区，底部常驻播放条通栏。
-        // weight(1f) — NOT fillMaxSize（同原 TopNav 布局的教训：fillMaxSize 会按父容器
-        // 总高请求、把底部顶出屏幕）。内容区在侧边栏右侧、播放条上方，各页不被遮挡。
+        // v3 全局布局（参考酷我音乐车机版）：顶部横排导航 + 全宽内容区，
+        // 无常驻底部播放条（播放控制在首页左侧播放卡 / 全屏播放页）。
         Column(Modifier.fillMaxSize()) {
-            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                SideNav(
-                    active = section,
-                    onSelect = { section = it },
-                    recommendFocusRequester = recommendFocus,
-                )
-                Box(modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 18.dp)) {
-                    val openPlayer = { playerOpenQueue = false; showPlayer = true }
-                    when (section) {
-                        NavSection.Recommend -> RecommendScreen(onNavigate = { section = it }, onOpenPlayer = openPlayer)
-                        NavSection.Search -> SearchScreen(onOpenPlayer = openPlayer)
-                        NavSection.Leaderboard -> LeaderboardScreen(onOpenPlayer = openPlayer)
-                        NavSection.Songlist -> SonglistScreen(onOpenPlayer = openPlayer)
-                        NavSection.Library -> LibraryScreen(onOpenPlayer = openPlayer)
-                        NavSection.Settings -> SettingsScreen()
-                    }
+            TopNav(
+                active = section,
+                onSelect = { section = it },
+                recommendFocusRequester = recommendFocus,
+            )
+            Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp)) {
+                val openPlayer = { playerOpenQueue = false; showPlayer = true }
+                when (section) {
+                    NavSection.Recommend -> RecommendScreen(
+                        onNavigate = { section = it },
+                        onOpenPlayer = openPlayer,
+                        onOpenQueue = { playerOpenQueue = true; showPlayer = true },
+                    )
+                    NavSection.Search -> SearchScreen(onOpenPlayer = openPlayer)
+                    NavSection.Leaderboard -> LeaderboardScreen(onOpenPlayer = openPlayer)
+                    NavSection.Songlist -> SonglistScreen(onOpenPlayer = openPlayer)
+                    NavSection.Library -> LibraryScreen(onOpenPlayer = openPlayer)
+                    NavSection.Settings -> SettingsScreen()
                 }
             }
-            PlaybackBar(
-                onOpenPlayer = { playerOpenQueue = false; showPlayer = true },
-                onOpenQueue = { playerOpenQueue = true; showPlayer = true },
-            )
         }
 
         if (showPlayer) {
