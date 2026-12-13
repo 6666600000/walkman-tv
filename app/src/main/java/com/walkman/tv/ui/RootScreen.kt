@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,9 +35,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
-import com.walkman.tv.ui.components.TopNav
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import com.walkman.tv.ui.components.PlaybackBar
+import com.walkman.tv.ui.components.SideNav
 import com.walkman.tv.ui.leaderboard.LeaderboardScreen
 import com.walkman.tv.ui.library.LibraryScreen
 import com.walkman.tv.ui.player.PlayerScreen
@@ -51,25 +53,18 @@ import com.walkman.tv.playback.update.UpdateState
 fun RootScreen(modifier: Modifier = Modifier) {
     var section by remember { mutableStateOf(NavSection.Recommend) }
     var showPlayer by remember { mutableStateOf(false) }
+    // 底部播放条的队列按钮：进全屏播放页并直接打开队列抽屉
+    var playerOpenQueue by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
     val recommendFocus = remember { FocusRequester() }
     val context = LocalContext.current
-
-    // Subscribe only to the bits the TopNav cares about — without distinctUntilChanged the 1Hz
-    // position ticker would recompose the whole root and TopNav once per second.
-    data class NavPlaybackBits(val title: String?, val picURL: String?, val isPlaying: Boolean)
-    val navBits by remember {
-        appContainer.playbackController.state
-            .map { NavPlaybackBits(it.currentTrack?.name, it.currentTrack?.picURL, it.isPlaying) }
-            .distinctUntilChanged()
-    }.collectAsState(initial = NavPlaybackBits(null, null, false))
 
     LaunchedEffect(Unit) { runCatching { recommendFocus.requestFocus() } }
 
     // In-app update: the moment a background download finishes — on ANY tab — hand the APK to
     // the system installer. Lives at the root so it fires regardless of which screen shows.
     // Map to just the downloaded File + distinctUntilChanged so the per-tick Downloading progress
-    // updates don't recompose the whole root (same guard as navBits above). Keyed install runs
+    // updates don't recompose the whole root. Keyed install runs
     // once per file.
     val downloadedApk by remember {
         appContainer.updateManager.state
@@ -92,36 +87,38 @@ fun RootScreen(modifier: Modifier = Modifier) {
     }
 
     Box(modifier = modifier) {
+        // v2 全局布局（参考 QQ音乐车机版）：左侧竖导航 + 内容区，底部常驻播放条通栏。
+        // weight(1f) — NOT fillMaxSize（同原 TopNav 布局的教训：fillMaxSize 会按父容器
+        // 总高请求、把底部顶出屏幕）。内容区在侧边栏右侧、播放条上方，各页不被遮挡。
         Column(Modifier.fillMaxSize()) {
-            TopNav(
-                active = section,
-                onSelect = { section = it },
-                recommendFocusRequester = recommendFocus,
-                nowPlayingTitle = navBits.title,
-                nowPlayingPicURL = navBits.picURL,
-                nowPlayingIsPlaying = navBits.isPlaying,
-                onOpenPlayer = { showPlayer = true },
-            )
-            // weight(1f) — NOT fillMaxSize. fillMaxSize on a Column child requests the column's
-            // *total* height (ignoring siblings), so the bottom of this Box was being pushed
-            // past the screen by ~TopNav height and content there was clipped. weight gives
-            // exactly the remaining space after TopNav, which is what we actually want.
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 18.dp)) {
-                val openPlayer = { showPlayer = true }
-                when (section) {
-                    NavSection.Recommend -> RecommendScreen(onNavigate = { section = it }, onOpenPlayer = openPlayer)
-                    NavSection.Search -> SearchScreen(onOpenPlayer = openPlayer)
-                    NavSection.Leaderboard -> LeaderboardScreen(onOpenPlayer = openPlayer)
-                    NavSection.Songlist -> SonglistScreen(onOpenPlayer = openPlayer)
-                    NavSection.Library -> LibraryScreen(onOpenPlayer = openPlayer)
-                    NavSection.Settings -> SettingsScreen()
+            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                SideNav(
+                    active = section,
+                    onSelect = { section = it },
+                    recommendFocusRequester = recommendFocus,
+                )
+                Box(modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 18.dp)) {
+                    val openPlayer = { playerOpenQueue = false; showPlayer = true }
+                    when (section) {
+                        NavSection.Recommend -> RecommendScreen(onNavigate = { section = it }, onOpenPlayer = openPlayer)
+                        NavSection.Search -> SearchScreen(onOpenPlayer = openPlayer)
+                        NavSection.Leaderboard -> LeaderboardScreen(onOpenPlayer = openPlayer)
+                        NavSection.Songlist -> SonglistScreen(onOpenPlayer = openPlayer)
+                        NavSection.Library -> LibraryScreen(onOpenPlayer = openPlayer)
+                        NavSection.Settings -> SettingsScreen()
+                    }
                 }
             }
+            PlaybackBar(
+                onOpenPlayer = { playerOpenQueue = false; showPlayer = true },
+                onOpenQueue = { playerOpenQueue = true; showPlayer = true },
+            )
         }
 
         if (showPlayer) {
             PlayerScreen(
                 onClose = { showPlayer = false },
+                openQueueInitially = playerOpenQueue,
                 modifier = Modifier.fillMaxSize().background(AppColors.BgDeep),
             )
         }

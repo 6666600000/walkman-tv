@@ -93,7 +93,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 @Composable
-fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier, openQueueInitially: Boolean = false) {
   val controller = appContainer.playbackController
   val state by controller.state.collectAsState()
   val lyrics by controller.lyrics.collectAsState()
@@ -102,14 +102,14 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
   val lyricSize = settings.lyricSize
   val scope = rememberCoroutineScope()
   val context = androidx.compose.ui.platform.LocalContext.current
-  var showMvQueue by remember { mutableStateOf(false) }
+  // openQueueInitially：底部播放条队列按钮进来时直接打开队列抽屉
+  var showMvQueue by remember { mutableStateOf(openQueueInitially) }
   val playFocus = remember { FocusRequester() }
   val progressFocus = remember { FocusRequester() }
 
   val track = state.currentTrack
 
   var showEqDialog by remember { mutableStateOf(false) }
-  var showPicker by remember { mutableStateOf(false) }
 
   // 核心自适应算法：获取屏幕物理总高度（DP），彻底摆脱内部组件相互挤压的局限
   val configuration = androidx.compose.ui.platform.LocalConfiguration.current
@@ -117,7 +117,7 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
   // 强制将黑胶总盘面尺寸锚定为全屏高度的 67%（大屏自动等比放大，且视觉效果极为饱满）
   val vinylAbsoluteSize = screenHeight * 0.67f
 
-  val wantsFocus = !state.isMv && !showMvQueue && !showEqDialog && !showPicker
+  val wantsFocus = !state.isMv && !showMvQueue && !showEqDialog
   LaunchedEffect(wantsFocus) {
     if (wantsFocus) tryRequestFocus(playFocus)
   }
@@ -405,7 +405,7 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
                 }
               }
             },
-            onToggleFav = { showPicker = true },
+            onToggleFav = { scope.launch { appContainer.libraryStore.toggleFavorite(track) } },
             onMv = {
               android.widget.Toast.makeText(context, "正在获取 MV…", android.widget.Toast.LENGTH_SHORT).show()
               scope.launch {
@@ -451,13 +451,6 @@ fun PlayerScreen(onClose: () -> Unit, modifier: Modifier = Modifier) {
 
     if (showEqDialog) {
       EqualizerDialog(onDismiss = { showEqDialog = false })
-    }
-    if (showPicker) {
-      com.walkman.tv.ui.components.PlaylistPickerDialog(
-        track = track,
-        onDismiss = { showPicker = false },
-        showDownloadButton = true,
-      )
     }
   }
 }
