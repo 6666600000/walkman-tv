@@ -20,7 +20,6 @@ import kotlinx.coroutines.launch
 import com.walkman.tv.source.OtherSourceFinder
 import com.walkman.tv.source.SourceManager
 import com.walkman.tv.source.builtin.BuiltInLyricResolver
-import com.walkman.tv.source.builtin.BuiltInResolver
 import com.walkman.tv.source.catalog.Boards
 import com.walkman.tv.source.catalog.CatalogHttp
 import com.walkman.tv.source.catalog.Catalogs
@@ -66,12 +65,11 @@ class AppContainer(val appContext: Context) {
     val mvResolver by lazy { MvResolver(catalogHttp) }
 
     private val scriptHttp by lazy { ScriptHttpClient(httpClient) }
-    private val builtInResolver by lazy { BuiltInResolver(httpClient) }
     private val builtInLyricResolver by lazy { BuiltInLyricResolver(catalogHttp) }
     private val otherSourceFinder by lazy { OtherSourceFinder(catalogs) }
 
     val sourceManager: SourceManager by lazy {
-        SourceManager(preload, scriptHttp, otherSourceFinder, builtInResolver)
+        SourceManager(preload, scriptHttp, otherSourceFinder)
     }
 
     private val lyricsFetcher by lazy {
@@ -96,22 +94,6 @@ class AppContainer(val appContext: Context) {
     val settingsStore: SettingsStore by lazy { SettingsStore(appContext) }
     val playbackSnapshotStore: PlaybackSnapshotStore by lazy { PlaybackSnapshotStore(appContext) }
     val searchHistoryStore: SearchHistoryStore by lazy { SearchHistoryStore(appContext) }
-    val coverCache: com.walkman.tv.data.store.CoverCache by lazy {
-        com.walkman.tv.data.store.CoverCache(appContext)
-    }
-    val downloadStore: com.walkman.tv.data.store.DownloadStore by lazy {
-        com.walkman.tv.data.store.DownloadStore(appContext)
-    }
-    val downloadCoordinator: com.walkman.tv.playback.download.DownloadCoordinator by lazy {
-        com.walkman.tv.playback.download.DownloadCoordinator(
-            store = downloadStore,
-            sources = sourceManager,
-            coverCache = coverCache,
-            http = httpClient,
-            lyricsFetcher = lyricsFetcher,
-            catalogHttp = catalogHttp,
-        )
-    }
     /** Process-lived scope used for operations that mustn't be cancelled by a UI navigation
      *  (e.g. settings → script delete). Public so screens can opt into it explicitly. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -127,24 +109,6 @@ class AppContainer(val appContext: Context) {
             playbackController.onTrackStarted = { track ->
                 appScope.launch { libraryStore.recordHistory(track) }
             }
-            // Local-first URL resolver — downloads skip the online cascade.
-            // Doubles as the play-time file check: if a COMPLETED download's file is gone we
-            // flag it missing (badge disappears, 已下载 tab shows 文件缺失) and fall through to
-            // the online cascade; if it's there we clear any stale missing flag.
-            playbackController.localUrlResolver = { track ->
-                // Resolves both File downloads and SAF-exported downloads to a playable Uri.
-                val playable = downloadStore.localPlayableUri(track.id)
-                when {
-                    playable != null -> {
-                        downloadStore.markPresent(track.id)
-                        playable
-                    }
-                    else -> {
-                        if (downloadStore.isDownloaded(track.id)) downloadStore.markMissing(track.id)
-                        null
-                    }
-                }
-            }
         }
     }
 
@@ -153,7 +117,7 @@ class AppContainer(val appContext: Context) {
     @Volatile private var hotSearchCache: String = "[]"
     @Volatile private var hotSearchCachedAt: Long = 0L
 
-    /** Blocking hot-search JSON: [{"source":"kw","name":"酷我","words":[...]}, ...]. */
+    /** Blocking hot-search JSON: [{"source":"kg","name":"酷狗","words":[...]}, ...]. */
     private fun hotSearchJsonBlocking(): String {
         val now = System.currentTimeMillis()
         if (now - hotSearchCachedAt < 5 * 60_000L && hotSearchCache != "[]") return hotSearchCache
@@ -216,15 +180,9 @@ class AppContainer(val appContext: Context) {
                 // 硬件直通会把未解码的数据直接交给音频硬件，绕过解码器；强制软解时一并关掉。
                 playbackController.setAudioOffloadEnabled(s.audioOffloadEnabled && !s.forceSoftwareDecoding)
                 playbackController.forceSoftwareDecoding = s.forceSoftwareDecoding
-                sourceManager.fallbackEnabled = s.fallbackEnabled
-                downloadStore.configuredRoot = s.customDownloadDir?.let { java.io.File(it) }
-                downloadStore.downloadTreeUri = s.customDownloadTreeUri?.let { runCatching { android.net.Uri.parse(it) }.getOrNull() }
-                downloadCoordinator.setMaxConcurrent(s.maxConcurrentDownloads)
             }.launchIn(appScope)
             scriptStore.loadAll()
             searchHistoryStore.load()
-            coverCache.loadAll()
-            downloadStore.loadAll()
 
             // Restore last session's queue + index + playing state. Run after scripts load so
             // any custom-source needed to resolve URLs is ready.

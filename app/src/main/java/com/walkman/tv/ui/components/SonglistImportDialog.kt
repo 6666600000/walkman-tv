@@ -1,5 +1,6 @@
 package com.walkman.tv.ui.components
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +18,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -103,7 +103,7 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
             Text("导入歌单", color = AppColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.size(4.dp))
             Text(
-                "粘贴酷我 / 酷狗 / QQ 音乐 / 网易云分享的歌单链接，导入后会在「我的列表」里多一个歌单。",
+                "粘贴酷狗 / QQ 音乐分享的歌单链接，导入后会在「我的列表」里多一个歌单。",
                 color = AppColors.TextSecondary,
                 fontSize = 12.sp,
             )
@@ -162,7 +162,7 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
                     Text("识别为纯 ID，请选择来源平台：", color = AppColors.TextSecondary, fontSize = 12.sp)
                     Spacer(Modifier.size(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(SourceID.WY, SourceID.TX, SourceID.KG, SourceID.KW).forEach { s ->
+                        listOf(SourceID.KG, SourceID.TX).forEach { s ->
                             TvPill(
                                 onClick = { manualSource = s },
                                 selected = manualSource == s,
@@ -174,7 +174,7 @@ fun SonglistImportDialog(onDismiss: () -> Unit) {
                     }
                 }
                 raw.isNotBlank() -> Text(
-                    "未识别 — 请粘贴酷我 / 酷狗 / QQ / 网易云的歌单分享链接",
+                    "未识别 — 请粘贴酷狗 / QQ 音乐的歌单分享链接",
                     color = AppColors.TextMuted,
                     fontSize = 12.sp,
                 )

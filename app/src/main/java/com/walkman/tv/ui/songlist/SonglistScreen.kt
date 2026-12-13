@@ -1,5 +1,6 @@
 package com.walkman.tv.ui.songlist
 
+import com.walkman.tv.data.model.SonglistOrder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import com.walkman.tv.data.model.SonglistInfo
-import com.walkman.tv.data.model.SonglistOrder
 import com.walkman.tv.data.model.SonglistTag
 import com.walkman.tv.data.model.SourceID
 import com.walkman.tv.data.model.Track
@@ -39,19 +39,19 @@ import com.walkman.tv.ui.components.MediaCard
 import com.walkman.tv.ui.components.TvPill
 import kotlinx.coroutines.launch
 
-private val songlistSources = listOf(SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX)
+private val songlistSources = listOf(SourceID.KG, SourceID.TX)
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun SonglistScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
-    var source by remember { mutableStateOf(SourceID.KW) }
+    var source by remember { mutableStateOf(SourceID.KG) }
     // Seed with the default source's first order (not null): the sibling effect below re-writes
     // it with an *equal* value on first run, so mutableStateOf's structural equality skips the
     // invalidation — the list effect runs exactly once on entry instead of fetch → cancel →
     // refetch (the cancelled first fetch was the root of the empty-on-first-entry bug).
     var order by remember {
-        mutableStateOf(appContainer.songlists.serviceFor(SourceID.KW)?.orders?.firstOrNull())
+        mutableStateOf(appContainer.songlists.serviceFor(SourceID.KG)?.orders?.firstOrNull())
     }
     var tags by remember { mutableStateOf<List<SonglistTag>>(listOf(SonglistTag.ALL)) }
     var tag by remember { mutableStateOf(SonglistTag.ALL) }

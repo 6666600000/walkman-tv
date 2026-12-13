@@ -1,6 +1,5 @@
 package com.walkman.tv.ui.library
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,16 +17,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items as lazyItems
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
@@ -45,7 +40,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,10 +74,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
 
     var tab by remember { mutableStateOf(TAB_FAVORITES) }
     var showSonglistImport by remember { mutableStateOf(false) }
-    val downloadStore = appContainer.downloadStore
-    val downloadFolders by downloadStore.folders.collectAsState()
-    val downloadRecords by downloadStore.records.collectAsState()
-    val downloadProgress by downloadStore.progress.collectAsState()
     var detailId by remember { mutableStateOf<String?>(null) }
     var showCreate by remember { mutableStateOf(false) }
 
@@ -93,7 +83,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
         mapOf(
             TAB_FAVORITES to FocusRequester(),
             TAB_HISTORY to FocusRequester(),
-            TAB_DOWNLOADED to FocusRequester(),
         )
     }
     val activeTabFocus = tabFocus[tab] ?: tabFocus[TAB_FAVORITES]!!
@@ -125,13 +114,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
                 focusRequester = tabFocus[TAB_HISTORY],
             ) {
                 Text("播放历史 (${history.tracks.size})", fontSize = 13.sp)
-            }
-            TvPill(
-                onClick = { tab = TAB_DOWNLOADED; detailId = null },
-                selected = tab == TAB_DOWNLOADED,
-                focusRequester = tabFocus[TAB_DOWNLOADED],
-            ) {
-                Text("已下载 (${downloadStore.completedCount})", fontSize = 13.sp)
             }
             TvPill(
                 onClick = { showSonglistImport = true },
@@ -172,16 +154,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
                     )
                 }
             }
-            TAB_DOWNLOADED -> DownloadedTab(
-                folders = downloadFolders,
-                records = downloadRecords,
-                progress = downloadProgress,
-                onPlay = { tracks, idx ->
-                    com.walkman.tv.ui.playList(tracks, idx)
-                    onOpenPlayer()
-                },
-                upFocus = activeTabFocus,
-            )
         }
     }
 
@@ -204,7 +176,6 @@ fun LibraryScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
 
 private const val TAB_FAVORITES = "fav"
 private const val TAB_HISTORY = "history"
-private const val TAB_DOWNLOADED = "downloaded"
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -245,7 +216,6 @@ private fun HistoryTab(
                     exit = { dir -> if (dir == FocusDirection.Up) clearFocus else FocusRequester.Default }
                 },
             nowPlayingId = nowId,
-            showDownloadedBadge = true,
             onRemove = { t -> scope.launch { appContainer.libraryStore.removeFromHistory(t.id) } },
             removeLabel = "从播放历史删除",
         ) { idx ->
@@ -270,7 +240,7 @@ private fun HistoryTab(
 @Composable
 private fun ListActionHint() {
     Text(
-        "选中歌曲后按右键可「下载 / 添加到歌单 / 删除」",
+        "选中歌曲后按右键可「添加到歌单 / 删除」",
         color = AppColors.TextMuted,
         fontSize = 11.sp,
     )
@@ -401,7 +371,6 @@ private fun PlaylistDetailPane(
 ) {
     val playFocus = remember { FocusRequester() }
     LaunchedEffect(playlist.id) { runCatching { playFocus.requestFocus() } }
-    var showBatchDownload by remember { mutableStateOf(false) }
     val refreshingIds by com.walkman.tv.playback.imports.SonglistImporter.refreshing.collectAsState()
     val refreshing = playlist.id in refreshingIds
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -439,22 +408,6 @@ private fun PlaylistDetailPane(
                             Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("播放全部", fontSize = 12.sp)
-                        }
-                    }
-                    if (playlist.tracks.isNotEmpty()) {
-                        TvPill(
-                            onClick = { showBatchDownload = true },
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp),
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Filled.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                                Spacer(Modifier.width(4.dp))
-                                Text("下载全部", fontSize = 12.sp)
-                            }
                         }
                     }
                     if (playlist.origin != null) {
@@ -512,7 +465,6 @@ private fun PlaylistDetailPane(
                         exit = { dir -> if (dir == FocusDirection.Up) playFocus else FocusRequester.Default }
                     },
                 nowPlayingId = nowId,
-                showDownloadedBadge = true,
                 onRemove = { t ->
                     scope.launch {
                         if (playlist.id == Playlist.LOVE) appContainer.libraryStore.toggleFavorite(t)
@@ -526,280 +478,4 @@ private fun PlaylistDetailPane(
         }
     }
 
-    if (showBatchDownload) {
-        com.walkman.tv.ui.components.BatchDownloadDialog(
-            playlistName = playlist.name,
-            tracks = playlist.tracks,
-            onDismiss = { showBatchDownload = false },
-        )
-    }
-}
-
-/**
- * Downloaded-songs tab: per-folder sections (default "默认" + any user-created), each shows a
- * TrackList of completed records belonging to that folder. Active downloads (in progress + failed)
- * surface at the top so the user sees the running progress + can retry/cancel without hunting.
- */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable
-private fun DownloadedTab(
-    folders: List<com.walkman.tv.data.model.DownloadFolder>,
-    records: Map<String, com.walkman.tv.data.model.DownloadRecord>,
-    progress: Map<String, Float>,
-    onPlay: (List<com.walkman.tv.data.model.Track>, Int) -> Unit,
-    upFocus: FocusRequester,
-) {
-    val active = records.values.filter { it.status == com.walkman.tv.data.model.DownloadStatus.DOWNLOADING }
-    val failed = records.values.filter { it.status == com.walkman.tv.data.model.DownloadStatus.FAILED }
-    // Hoisted out of the LazyColumn body (LazyListScope is not @Composable, so collectAsState
-    // can't be called inside it).
-    val nowId = appContainer.playbackController.state.collectAsState().value.currentTrack?.id
-    // COMPLETED downloads whose file is gone — stay listed here but flagged 文件缺失 + retry.
-    val missing by appContainer.downloadStore.missingDownloads.collectAsState()
-    var pickerTrack by remember { mutableStateOf<com.walkman.tv.data.model.Track?>(null) }
-    var confirmDelete by remember { mutableStateOf<com.walkman.tv.data.model.Track?>(null) }
-
-    androidx.compose.foundation.lazy.LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            // focusRestorer remembers which row was last focused; when the user opens the
-            // player and comes back, focus lands on the same line they launched from.
-            .focusRestorer()
-            .focusProperties {
-                exit = { dir -> if (dir == FocusDirection.Up) upFocus else FocusRequester.Default }
-            },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 24.dp),
-    ) {
-        if (active.isNotEmpty()) {
-            item {
-                Text("进行中", color = AppColors.AccentGreen, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            }
-            lazyItems(active) { rec ->
-                ActiveDownloadRow(rec, progress[rec.track.id] ?: 0f)
-            }
-        }
-        if (failed.isNotEmpty()) {
-            item {
-                Text("失败", color = AppColors.Danger, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            }
-            lazyItems(failed) { rec ->
-                FailedDownloadRow(rec)
-            }
-        }
-        folders.forEach { folder ->
-            val folderTracks = folder.trackIDs.mapNotNull { id ->
-                records[id]?.takeIf { it.status == com.walkman.tv.data.model.DownloadStatus.COMPLETED }
-            }
-            if (folderTracks.isNotEmpty()) {
-                item {
-                    Text(
-                        "${folder.name}  (${folderTracks.size})",
-                        color = AppColors.TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                val tracks = folderTracks.map { it.track }
-                itemsIndexed(tracks) { idx, track ->
-                    if (track.id in missing) {
-                        MissingDownloadRow(
-                            track = track,
-                            index = idx,
-                            nowPlaying = track.id == nowId,
-                            onPlay = { onPlay(tracks, idx) },
-                            onRetry = { appContainer.downloadCoordinator.redownload(track.id) },
-                            onRemove = { appContainer.downloadCoordinator.removeDownload(track.id) },
-                        )
-                    } else {
-                        com.walkman.tv.ui.components.TrackRow(
-                            track = track,
-                            index = idx,
-                            nowPlaying = track.id == nowId,
-                            onAddToPlaylist = { pickerTrack = track },
-                            onRemove = { confirmDelete = track },
-                            removeLabel = "删除下载",
-                            onClick = { onPlay(tracks, idx) },
-                        )
-                    }
-                }
-            }
-        }
-        if (active.isEmpty() && failed.isEmpty() && folders.none { f ->
-            f.trackIDs.any { id ->
-                records[id]?.status == com.walkman.tv.data.model.DownloadStatus.COMPLETED
-            }
-        }) {
-            item {
-                EmptyHint("还没有下载，在歌曲上按右键选「下载」按钮即可下载", Modifier.fillMaxSize())
-            }
-        }
-    }
-
-    pickerTrack?.let { t ->
-        com.walkman.tv.ui.components.PlaylistPickerDialog(track = t, onDismiss = { pickerTrack = null })
-    }
-    confirmDelete?.let { t ->
-        com.walkman.tv.ui.components.ConfirmDialog(
-            title = "删除下载",
-            message = "确定删除「${t.name}」的下载文件吗？删除后需要重新下载才能离线播放。",
-            onCancel = { confirmDelete = null },
-            onConfirm = {
-                confirmDelete = null
-                appContainer.downloadCoordinator.removeDownload(t.id)
-            },
-        )
-    }
-}
-
-@Composable
-private fun ActiveDownloadRow(
-    rec: com.walkman.tv.data.model.DownloadRecord,
-    progress: Float,
-) {
-    val pct = (progress * 100).toInt()
-    // Whole row is one focusable; OK = cancel (the only action while downloading). Cleaner
-    // D-pad path than two side-by-side focusables for a transient state.
-    com.walkman.tv.ui.components.TvFocusable(
-        onClick = { appContainer.downloadCoordinator.cancel(rec.track.id) },
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(rec.track.name, color = AppColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text("${rec.track.singer} · ${rec.quality.displayName}", color = AppColors.TextMuted, fontSize = 11.sp, maxLines = 1)
-                Spacer(Modifier.height(4.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(AppColors.BgDeep),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress.coerceIn(0f, 1f))
-                            .height(2.dp)
-                            .background(AppColors.AccentGreen),
-                    )
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            Text("$pct%", color = AppColors.AccentGreen, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.width(12.dp))
-            Text("OK 取消", color = AppColors.TextMuted, fontSize = 11.sp)
-        }
-    }
-}
-
-@Composable
-private fun FailedDownloadRow(rec: com.walkman.tv.data.model.DownloadRecord) {
-    // Two side-by-side focusable actions (retry / delete) because they're distinct outcomes —
-    // wrap the row in a Row of [text-block | retry-pill | delete-pill] so D-pad Right traverses
-    // them naturally.
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(rec.track.name, color = AppColors.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(
-                rec.errorMessage ?: "下载失败",
-                color = AppColors.Danger,
-                fontSize = 11.sp,
-                maxLines = 1,
-            )
-        }
-        TvPill(
-            onClick = { appContainer.downloadCoordinator.retry(rec.track.id) },
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        ) { Text("重试", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-        Spacer(Modifier.width(8.dp))
-        TvPill(
-            onClick = { appContainer.downloadCoordinator.removeDownload(rec.track.id) },
-            accent = AppColors.Danger,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        ) { Text("删除", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-    }
-}
-
-/**
- * A downloaded row whose file went missing on disk. Stays in its folder (the record is still a
- * download), but shows a red 文件缺失 badge in place of the normal look + a 重试 pill that
- * re-downloads. Clicking the left part still plays — playback falls back to the network.
- */
-@Composable
-private fun MissingDownloadRow(
-    track: com.walkman.tv.data.model.Track,
-    index: Int,
-    nowPlaying: Boolean,
-    onPlay: () -> Unit,
-    onRetry: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Left block: focusable → plays (network fallback). Mirrors a normal row's layout.
-        TvFocusable(onClick = onPlay, modifier = Modifier.weight(1f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(modifier = Modifier.width(28.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        "${index + 1}",
-                        color = AppColors.TextMuted,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        track.name,
-                        color = if (nowPlaying) AppColors.AccentGreen else AppColors.TextPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        track.subtitle,
-                        color = AppColors.TextSecondary,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(AppColors.Danger.copy(alpha = 0.18f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text("文件缺失", color = AppColors.Danger, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        TvPill(
-            onClick = onRetry,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        ) { Text("重试", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-        Spacer(Modifier.width(8.dp))
-        // File is already gone, so no confirm — this only drops the stale record.
-        TvPill(
-            onClick = onRemove,
-            accent = AppColors.Danger,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        ) { Text("删除", fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
-    }
 }

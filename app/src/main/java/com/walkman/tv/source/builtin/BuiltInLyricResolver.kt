@@ -17,32 +17,12 @@ class BuiltInLyricResolver(private val http: CatalogHttp) {
     private val ua = mapOf("User-Agent" to "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)")
 
     suspend fun fetch(track: Track): List<LyricLine>? = when (track.source) {
-        SourceID.KW -> kuwo(track.songmid)
         SourceID.TX -> qq(track.songmid)
-        SourceID.WY -> netease(track.songmid)
         SourceID.KG -> kugou(track.name, track.extras["hash"] ?: track.songmid, (track.duration ?: 0) * 1000)
         else -> null
     }
 
-    private suspend fun kuwo(songmid: String): List<LyricLine>? {
-        val json = runCatching {
-            JSONObject(http.getText("http://m.kuwo.cn/newh5/singles/songinfoandlrc?musicId=$songmid", ua))
-        }.getOrNull() ?: return null
-        val lrclist = json.optJSONObject("data")?.optJSONArray("lrclist") ?: return null
-        val rebuilt = StringBuilder()
-        for (i in 0 until lrclist.length()) {
-            val item = lrclist.optJSONObject(i) ?: continue
-            val secs = item.optString("time").toDoubleOrNull() ?: continue
-            val text = item.optString("lineLyric")
-            val m = secs.toInt() / 60
-            val s = secs.toInt() % 60
-            val ms = ((secs - secs.toInt()) * 100).toInt()
-            rebuilt.append(String.format("[%02d:%02d.%02d]%s\n", m, s, ms, text))
-        }
-        return LyricParser.parse(rebuilt.toString()).ifEmpty { null }
-    }
-
-    private suspend fun qq(songmid: String): List<LyricLine>? {
+        private suspend fun qq(songmid: String): List<LyricLine>? {
         val headers = ua + mapOf("Referer" to "https://y.qq.com/portal/player.html")
         val json = runCatching {
             JSONObject(http.getText("https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=$songmid&g_tk=5381&loginUin=0&hostUin=0&format=json&inCharset=utf8&outCharset=utf-8&platform=yqq", headers))
@@ -53,17 +33,7 @@ class BuiltInLyricResolver(private val http: CatalogHttp) {
         return LyricParser.parse(lrc, trans).ifEmpty { null }
     }
 
-    private suspend fun netease(songmid: String): List<LyricLine>? {
-        val json = runCatching {
-            JSONObject(http.getText("https://music.163.com/api/song/lyric?id=$songmid&lv=1&kv=1&tv=-1", ua + mapOf("Referer" to "https://music.163.com/")))
-        }.getOrNull() ?: return null
-        val lyric = json.optJSONObject("lrc")?.optString("lyric") ?: ""
-        if (lyric.isEmpty()) return null
-        val tlyric = json.optJSONObject("tlyric")?.optString("lyric")?.ifEmpty { null }
-        return LyricParser.parse(lyric, tlyric).ifEmpty { null }
-    }
-
-    private suspend fun kugou(name: String, hash: String, durationMs: Int): List<LyricLine>? {
+        private suspend fun kugou(name: String, hash: String, durationMs: Int): List<LyricLine>? {
         val headers = mapOf(
             "KG-RC" to "1",
             "KG-THash" to "expand_search_manager.cpp:852736169:451",

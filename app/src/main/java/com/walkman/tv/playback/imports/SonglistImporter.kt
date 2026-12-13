@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 data class SonglistRef(val source: SourceID, val id: String)
 
 sealed class ImportError(message: String) : Throwable(message) {
-    object UnrecognizedURL : ImportError("无法识别歌单链接，请粘贴酷我 / 酷狗 / QQ / 网易云的歌单分享链接")
+    object UnrecognizedURL : ImportError("无法识别歌单链接，请粘贴酷狗 / QQ音乐的歌单分享链接")
     class FetchFailed(detail: String) : ImportError("获取歌单失败：$detail")
     object EmptyPlaylist : ImportError("歌单为空、私密或暂时无法读取（私密歌单需创建者设为公开后才能导入）")
 }
@@ -38,9 +38,6 @@ data class RefreshResult(val total: Int, val added: Int, val removed: Int, val k
 object SonglistImporter {
 
     private val rules: List<Pair<SourceID, List<Regex>>> = listOf(
-        SourceID.WY to listOf(
-            Regex("music\\.163\\.com[^\\s]*?[?#&]id=(\\d+)", RegexOption.IGNORE_CASE),
-        ),
         SourceID.TX to listOf(
             Regex("y\\.qq\\.com/n/ryqq/playlist/(\\d+)", RegexOption.IGNORE_CASE),
             Regex("qq\\.com[^\\s]*?taoge\\.html[^\\s]*?[?&]id=(\\d+)", RegexOption.IGNORE_CASE),
@@ -56,10 +53,6 @@ object SonglistImporter {
             Regex("kugou\\.com[^\\s]*?[?&]global_collection_id=([0-9A-Fa-f]+)", RegexOption.IGNORE_CASE),
             // 概念版短链 t1.kugou.com/xxxx —— id 存整条短链，fetchDetail 联网解析成 collection_ id
             Regex("(https?://t1\\.kugou\\.com/[0-9A-Za-z]+)", RegexOption.IGNORE_CASE),
-        ),
-        SourceID.KW to listOf(
-            Regex("kuwo\\.cn[^\\s]*?/playlist_detail/(\\d+)", RegexOption.IGNORE_CASE),
-            Regex("kuwo\\.cn[^\\s]*?[?&]pid=(\\d+)", RegexOption.IGNORE_CASE),
         ),
     )
 

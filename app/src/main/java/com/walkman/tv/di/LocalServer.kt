@@ -22,7 +22,7 @@ import java.io.File
  */
 class LocalServer private constructor(
     private val events: AppEvents,
-    // Returns hot-search columns as a JSON string: [{"source":"kw","name":"酷我","words":[...]}].
+    // Returns hot-search columns as a JSON string: [{"source":"kg","name":"酷狗","words":[...]}].
     // Supplied by AppContainer; called on NanoHTTPD's worker thread (blocking is fine here).
     private val hotSearchJson: () -> String,
     port: Int,
@@ -185,7 +185,7 @@ class LocalServer private constructor(
               </div>
               <div id="hot"></div>
               <script>
-                var TINT={kw:'#F26D4D',kg:'#1AB0F0',tx:'#33CC8C',wy:'#F24552'};
+                var TINT={kg:'#1AB0F0',tx:'#33CC8C'};
                 function toast(msg){
                   var t=document.getElementById('toast');
                   t.textContent=msg; t.className='toast show';
@@ -249,7 +249,7 @@ class LocalServer private constructor(
             <title>推送歌单 · OneBeat</title>$PAGE_CSS</head>
             <body>
               <h2>推送歌单链接</h2>
-              <p>从酷我 / 酷狗 / QQ 音乐 / 网易云分享一个歌单链接（或纯数字 ID），粘进来发送给电视，电视会自动识别并导入。</p>
+              <p>从酷狗 / QQ 音乐分享一个歌单链接（或纯数字 ID），粘进来发送给电视，电视会自动识别并导入。</p>
               <form class="card" method="POST" action="/api/songlist-url">
                 <textarea name="url" placeholder="例如 https://music.163.com/playlist?id=2034742057" rows="3" autofocus></textarea>
                 <button>发送到电视</button>

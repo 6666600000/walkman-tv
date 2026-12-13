@@ -1,5 +1,6 @@
 package com.walkman.tv.ui.settings
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,15 +40,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
-import android.os.Build
-import android.os.Environment
 import android.provider.Settings
-import androidx.core.content.ContextCompat
-import com.walkman.tv.ui.components.FolderBrowser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,41 +102,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     status = r.fold({ it.message }, { "导入失败：${it.message}" })
                 }
             }
-        }
-    }
-
-    // In-app File browser for the download folder (TVs often lack a SAF picker). Writing needs
-    // WRITE_EXTERNAL_STORAGE on API ≤ 29, or All-files access on 30+.
-    var showDownloadBrowser by remember { mutableStateOf(false) }
-    var dlPermHint by remember { mutableStateOf(false) }
-    val dlPermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted -> if (granted) showDownloadBrowser = true else dlPermHint = true }
-
-    fun openDownloadPicker() {
-        if (hasStorageWriteAccess(context)) {
-            showDownloadBrowser = true
-            return
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            dlPermHint = true
-            runCatching {
-                context.startActivity(
-                    android.content.Intent(
-                        Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:${context.packageName}"),
-                    ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }.onFailure {
-                runCatching {
-                    context.startActivity(
-                        android.content.Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }
-        } else {
-            dlPermLauncher.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
         }
     }
 
@@ -224,11 +185,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         }
 
-        Section("内置直连兜底") {
-            ToggleRow("脚本失败时尝试内置直连（kw/wy）", settings.fallbackEnabled) {
-                scope.launch { appContainer.settingsStore.update { it.copy(fallbackEnabled = !it.fallbackEnabled) } }
-            }
-        }
 
         Section("音频解码") {
             ToggleRow("Hi-Res 硬件直通（播放无损闪退时请关闭）", settings.audioOffloadEnabled) {
@@ -290,113 +246,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(8.dp))
             Text(
                 "开启后，播放页 5 秒无操作自动隐藏进度条和播放按钮，按方向键或确认键重新显示。",
-                color = AppColors.TextMuted,
-                fontSize = 12.5.sp,
-            )
-        }
-
-        Section("下载目录") {
-            val roots = remember { appContainer.downloadStore.availableRoots() }
-            val treeUriStr = settings.customDownloadTreeUri
-            val usingTree = treeUriStr != null
-            // A folder picked via the in-app browser is a customDownloadDir that isn't one of the
-            // app-scoped volume roots.
-            val usingCustomFolder = settings.customDownloadDir != null &&
-                roots.none { it.dir.absolutePath == settings.customDownloadDir }
-            // Current volume = configured path, or the first volume (default) when unset. Only
-            // highlighted when a SAF folder is NOT in use.
-            val currentPath = settings.customDownloadDir
-                ?: roots.firstOrNull()?.dir?.absolutePath
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                roots.forEachIndexed { index, opt ->
-                    val path = opt.dir.absolutePath
-                    TvPill(
-                        onClick = {
-                            scope.launch {
-                                appContainer.settingsStore.update {
-                                    // Picking a volume clears any SAF folder. Store null for the
-                                    // default (first) volume so it keeps following the system default.
-                                    it.copy(
-                                        customDownloadDir = if (index == 0) null else path,
-                                        customDownloadTreeUri = null,
-                                    )
-                                }
-                            }
-                        },
-                        selected = !usingTree && path == currentPath,
-                    ) {
-                        Text(opt.label, fontSize = 15.sp)
-                    }
-                }
-                // Pick any folder via the in-app browser (incl. USB/SD) — no SAF needed.
-                TvPill(
-                    onClick = { openDownloadPicker() },
-                    selected = usingTree || usingCustomFolder,
-                ) {
-                    Text("选择其他文件夹…", fontSize = 15.sp)
-                }
-            }
-            if (dlPermHint) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    "需要存储写入权限：请在系统设置里为「OneBeat」开启文件访问（或允许存储权限），返回后再点选择。",
-                    color = AppColors.Warning,
-                    fontSize = 12.5.sp,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                when {
-                    usingTree -> "已选文件夹：" + (
-                        treeUriStr?.let { runCatching { appContainer.downloadStore.treeDisplayName(Uri.parse(it)) }.getOrNull() }
-                            ?: "自定义文件夹"
-                        )
-                    usingCustomFolder -> "已选文件夹：" + (settings.customDownloadDir ?: "")
-                    else -> currentPath ?: "（应用默认音乐目录）"
-                },
-                color = AppColors.TextMuted,
-                fontSize = 12.5.sp,
-            )
-            Text(
-                if (usingTree || usingCustomFolder) {
-                    "下载会保存到你选的文件夹（可被文件管理器/其它应用浏览）。切换目录只影响之后的下载。"
-                } else {
-                    "存储卷目录在应用专属空间（卸载会清除、不易在文件管理器看到）；想存到可见位置请点「选择其他文件夹」。切换只影响之后的下载，已下载的仍可正常播放。"
-                },
-                color = AppColors.TextMuted,
-                fontSize = 12.5.sp,
-            )
-        }
-
-        Section("下载并发数") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                (1..6).forEach { n ->
-                    TvPill(
-                        onClick = { scope.launch { appContainer.settingsStore.update { it.copy(maxConcurrentDownloads = n) } } },
-                        selected = settings.maxConcurrentDownloads == n,
-                    ) {
-                        Text("$n", fontSize = 15.sp)
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "同时下载的最大歌曲数（批量下载时排队，越大越快但越占带宽）。默认 3。",
-                color = AppColors.TextMuted,
-                fontSize = 12.5.sp,
-            )
-        }
-
-        Section("批量下载") {
-            ToggleRow("已下载的也按新音质重下", settings.redownloadOnQualityChange) {
-                scope.launch { appContainer.settingsStore.update { it.copy(redownloadOnQualityChange = !it.redownloadOnQualityChange) } }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "开启后，对歌单「下载全部」时，已下载但音质与所选不同的歌会按新音质重新下载（如 128k 升级到 FLAC）；关闭则一律跳过已下载。默认开启。",
                 color = AppColors.TextMuted,
                 fontSize = 12.5.sp,
             )
@@ -596,32 +445,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    if (showDownloadBrowser) {
-        FolderBrowser(
-            onPick = { dir ->
-                dlPermHint = false
-                showDownloadBrowser = false
-                scope.launch {
-                    appContainer.settingsStore.update {
-                        it.copy(customDownloadDir = dir.absolutePath, customDownloadTreeUri = null)
-                    }
-                }
-            },
-            onCancel = { showDownloadBrowser = false },
-        )
-    }
 }
-
-/** Whether we can write to arbitrary folders with java.io.File right now. */
-private fun hasStorageWriteAccess(ctx: android.content.Context): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-        Environment.isExternalStorageManager()
-    } else {
-        ContextCompat.checkSelfPermission(
-            ctx,
-            android.Manifest.permission.WRITE_EXTERNAL_STORAGE,
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-    }
 
 /**
  * Auto-detects the input: if it looks like an http(s) URL, fetches the URL and imports the

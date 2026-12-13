@@ -18,7 +18,6 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import com.walkman.tv.data.store.PlaybackSnapshot
 import com.walkman.tv.data.model.Quality
 import com.walkman.tv.data.model.Track
-import com.walkman.tv.source.ResolveOrigin
 import com.walkman.tv.source.ResolvedTrack
 import com.walkman.tv.source.SourceManager
 import kotlinx.coroutines.CoroutineScope
@@ -85,16 +84,6 @@ class PlaybackController(
      *  [MAX_CONSECUTIVE_FAILURES]. Reset to 0 when any track actually reaches READY, and on a
      *  fresh user-initiated queue. Distinct from [networkRetryCount], which retries one track. */
     private var consecutiveFailures: Int = 0
-
-    /**
-     * Optional local-first URL resolver. When set, [playAt] checks it before going to
-     * [SourceManager]. Wired by [com.walkman.tv.di.AppContainer] to point at
-     * DownloadStore.localPlayableUri so already-downloaded songs skip the online
-     * resolve cascade entirely.
-     *
-     * Returns a uri string (`file://...`, `content://...`) or null if the track isn't local.
-     */
-    var localUrlResolver: ((Track) -> String?)? = null
 
     /**
      * Measured audio spec for the currently-playing URL (FLAC/MP3 codec params from the
@@ -401,21 +390,7 @@ class PlaybackController(
         if (qualityCap == null) loadLyrics(track)
         resolveJob?.cancel()
         resolveJob = scope.launch {
-            // Local fast-path: downloaded tracks + SAF-imported tracks skip the online cascade.
-            // localUrlResolver is set up at AppContainer init time.
-            val localUrl = runCatching { localUrlResolver?.invoke(track) }.getOrNull()
-            val resolved = if (localUrl != null) {
-                Result.success(
-                    ResolvedTrack(
-                        url = localUrl,
-                        origin = ResolveOrigin.LocalFile,
-                        quality = track.qualities.firstOrNull() ?: effectivePreferred,
-                        warning = null,
-                    ),
-                )
-            } else {
-                runCatching { sources.resolveMusicURL(track, effectivePreferred) }
-            }
+            val resolved = runCatching { sources.resolveMusicURL(track, effectivePreferred) }
             runCatching { playResolvedOrFail(track, resolved) }
                 .onFailure { e ->
                     android.util.Log.e("PlaybackController", "playAt crashed", e)

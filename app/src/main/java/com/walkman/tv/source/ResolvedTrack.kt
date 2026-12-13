@@ -11,14 +11,8 @@ sealed interface ResolveOrigin {
     data class Script(val name: String) : ResolveOrigin {
         override val label get() = "脚本: $name"
     }
-    data object DirectFallback : ResolveOrigin {
-        override val label get() = "内置直连"
-    }
     data class OtherSource(val source: SourceID) : ResolveOrigin {
         override val label get() = "换源: ${source.displayName}"
-    }
-    data object LocalFile : ResolveOrigin {
-        override val label get() = "本地"
     }
 }
 

@@ -15,11 +15,11 @@ enum class SourceID(val key: String, val displayName: String) {
 
     companion object {
         fun fromKey(key: String?): SourceID? = entries.firstOrNull { it.key == key }
-        /** Sources usable as online music platforms (exclude local). */
-        val onlineSources: List<SourceID> = listOf(KW, KG, TX, WY, MG)
+        /** Sources usable as online music platforms. 只保留酷狗+QQ；KW/WY/MG 枚举值仅为旧数据反序列化保留。 */
+        val onlineSources: List<SourceID> = listOf(KG, TX)
 
         /** Fixed order for the discover (home) page — spec docs/discover-page-spec-android-tv.md §2. */
-        val homePageOrder: List<SourceID> = listOf(KW, WY, KG, TX)
+        val homePageOrder: List<SourceID> = listOf(KG, TX)
     }
 }
 

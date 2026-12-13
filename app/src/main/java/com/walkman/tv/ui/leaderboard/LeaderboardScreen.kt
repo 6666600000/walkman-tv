@@ -1,5 +1,6 @@
 package com.walkman.tv.ui.leaderboard
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,11 +36,11 @@ import com.walkman.tv.ui.components.TvPill
 import com.walkman.tv.ui.playList
 import com.walkman.tv.ui.theme.AppColors
 
-private val boardSources = listOf(SourceID.KW, SourceID.WY, SourceID.KG, SourceID.TX)
+private val boardSources = listOf(SourceID.KG, SourceID.TX)
 
 @Composable
 fun LeaderboardScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
-    var source by remember { mutableStateOf(SourceID.KW) }
+    var source by remember { mutableStateOf(SourceID.KG) }
     var boards by remember { mutableStateOf<List<BoardInfo>>(emptyList()) }
     var selected by remember { mutableStateOf<BoardInfo?>(null) }
     var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }

@@ -11,83 +11,15 @@ import org.json.JSONObject
  * Resolves MV (music video) URLs per platform. Ported from RN src/utils/musicSdk/(source)/mv.js.
  *
  * Required [Track.extras] hints captured during search (populated in SearchCatalog/BoardCatalog):
- *   - kw: "mvId" (kw's MV id, usually the same as songmid when MVFLAG=='1')
- *   - wy: "mvId" (NetEase mvid; otherwise we look it up via /api/song/detail)
- *   - kg: "mvId" (Kugou MvHash; otherwise we fall back to searching by name)
- *   - tx: "mvId" (QQ Music mv.vid; otherwise we look it up via song detail)
- *   - mg: "mvId" (Migu mvCopyrightId returned by the search list)
+ *   - kg: "mvId" (Kugou MvHash)
+ *   - tx: "mvId" (QQ Music mv.vid)
  */
 class MvResolver(private val http: CatalogHttp) {
 
     suspend fun getMvUrl(track: Track): MusicVideoInfo? = when (track.source) {
-        SourceID.KW -> kuwo(track)
-        SourceID.WY -> netease(track)
         SourceID.KG -> kugou(track)
         SourceID.TX -> qq(track)
-        SourceID.MG -> migu(track)
         else -> null
-    }
-
-    // ===================================================================== Kuwo
-
-    /** Kuwo's `anti.s?type=convert_url&rid=MV_<mvId>` returns either a real mp4 URL or the
-     *  DRM placeholder mp3 ('仅在酷我音乐手机端播放'). Reject the latter — there's no auth-free
-     *  way around it, the JS source has the same limitation. */
-    private suspend fun kuwo(track: Track): MusicVideoInfo? {
-        val mvId = track.extras["mvId"]?.takeIf { it.isNotEmpty() && it != "0" } ?: track.songmid
-        val url = runCatching {
-            http.getText(
-                "http://antiserver.kuwo.cn/anti.s?type=convert_url&rid=MV_$mvId&format=mp4&response=url",
-                mapOf("User-Agent" to "okhttp/3.10.0"),
-            ).trim()
-        }.getOrNull()
-        if (url == null || !url.startsWith("http") || isKuwoMvPlaceholder(url)) return null
-        return MusicVideoInfo(
-            id = mvId, name = track.name, url = url,
-            pageUrl = "http://www.kuwo.cn/mvplay/$mvId",
-            qualities = listOf(MvQuality("mp4", url)),
-        )
-    }
-
-    private fun isKuwoMvPlaceholder(url: String): Boolean {
-        val tail = url.substringAfterLast('/').substringBefore('?').lowercase()
-        if (tail in KUWO_PLACEHOLDER_FILES) return true
-        if (tail.endsWith(".mp3")) return true // a real MV is mp4
-        return false
-    }
-
-    // ===================================================================== NetEase
-
-    /** NetEase: derive mvid (from extras or song-detail), then /api/mv/detail. */
-    private suspend fun netease(track: Track): MusicVideoInfo? {
-        val headers = mapOf("Referer" to "https://music.163.com/", "Origin" to "https://music.163.com")
-        val mvId = track.extras["mvId"]?.takeIf { it.isNotEmpty() && it != "0" }
-            ?: runCatching {
-                val detail = JSONObject(http.getText("https://music.163.com/api/song/detail?ids=[${track.songmid}]", headers))
-                detail.optJSONArray("songs")?.optJSONObject(0)?.optLong("mvid")?.takeIf { it > 0 }?.toString()
-            }.getOrNull()
-            ?: return null
-
-        val info = MusicVideoInfo(
-            id = mvId, name = track.name, pageUrl = "https://music.163.com/#/mv?id=$mvId",
-        )
-        return runCatching {
-            val body = JSONObject(http.getText("https://music.163.com/api/mv/detail?id=$mvId&type=mp4", headers))
-            if (body.optInt("code") != 200) return info
-            val data = body.optJSONObject("data") ?: return info
-            val brs = data.optJSONObject("brs")
-            val qualities = mutableListOf<MvQuality>()
-            brs?.keys()?.forEach { k ->
-                val u = brs.optString(k)
-                if (u.isNotEmpty()) qualities.add(MvQuality(k, u))
-            }
-            qualities.sortByDescending { it.type.toIntOrNull() ?: 0 }
-            info.copy(
-                name = data.optString("name").ifEmpty { info.name },
-                url = qualities.firstOrNull()?.url,
-                qualities = qualities,
-            )
-        }.getOrDefault(info)
     }
 
     // ===================================================================== Kugou
@@ -212,50 +144,4 @@ class MvResolver(private val http: CatalogHttp) {
         return out.sortedByDescending { it.first }.map { it.second }
     }
 
-    // ===================================================================== Migu
-
-    /** Migu: c.musicapp.migu.cn/MIGUM2.0/v1.0/content/resourceinfo.do?resourceType=D
-     *  &resourceId=<mvCopyrightId>. Response.resource[0] has up to three path fields:
-     *   - bluerayPath    -> 1080P (蓝光 — when the MV has an FHD master)
-     *   - highscreenPath -> 720P  (高清)
-     *   - widescreenPath -> 480P  (标清, the lowest)
-     *  We list them highest-first so [MusicVideoInfo.bestUrl] picks blueray when available. */
-    private suspend fun migu(track: Track): MusicVideoInfo? {
-        val mvId = track.extras["mvId"]?.takeIf { it.isNotEmpty() } ?: return null
-        val body = runCatching {
-            JSONObject(http.getText(
-                "https://c.musicapp.migu.cn/MIGUM2.0/v1.0/content/resourceinfo.do?resourceType=D&resourceId=$mvId",
-                mapOf("User-Agent" to "Mozilla/5.0"),
-            ))
-        }.getOrNull() ?: return null
-        val resource = body.optJSONArray("resource")?.optJSONObject(0) ?: return null
-        // Highest first; dedupe identical URLs (some MVs return the same link under two tiers).
-        val tiers = listOf(
-            "1080p" to "bluerayPath",
-            "720p"  to "highscreenPath",
-            "480p"  to "widescreenPath",
-        )
-        val qualities = mutableListOf<MvQuality>()
-        val seen = HashSet<String>()
-        for ((label, key) in tiers) {
-            val u = resource.optString(key).ifEmpty { null }?.let(::buildMguUrl) ?: continue
-            if (seen.add(u)) qualities.add(MvQuality(label, u))
-        }
-        if (qualities.isEmpty()) return null
-        return MusicVideoInfo(
-            id = mvId,
-            name = resource.optString("songName").ifEmpty { track.name },
-            url = qualities.first().url,
-            qualities = qualities,
-        )
-    }
-
-    private fun buildMguUrl(path: String): String {
-        val p = if (path.startsWith("/")) path else "/$path"
-        return "https://freetyst.nf.migu.cn/public$p"
-    }
-
-    private companion object {
-        val KUWO_PLACEHOLDER_FILES = setOf("588957081.mp3", "588957081.mp4")
-    }
 }

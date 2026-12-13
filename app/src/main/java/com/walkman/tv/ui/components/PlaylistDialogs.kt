@@ -51,17 +51,15 @@ private fun Modifier.focusRequesterIfFirst(fr: FocusRequester): Modifier = this.
  * "Add this track to..." dialog. Shows every playlist (我喜欢的 + user-created) with a check
  * indicator showing whether [track] is in it; tapping toggles the check, and nothing is written
  * until 完成 (取消 / back discards). Bottom row
- * has a 新建歌单 affordance that opens [PlaylistNameDialog] inline. [showDownloadButton] adds a
- * 下载 button — only the player uses it; track lists have their own row-end 下载 button.
+ * has a 新建歌单 affordance that opens [PlaylistNameDialog] inline.
  */
 @Composable
-fun PlaylistPickerDialog(track: Track, onDismiss: () -> Unit, showDownloadButton: Boolean = false) {
+fun PlaylistPickerDialog(track: Track, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val love by appContainer.libraryStore.love.collectAsState()
     val userLists by appContainer.libraryStore.userLists.collectAsState()
     val all = listOf(love) + userLists
     var showCreate by remember { mutableStateOf(false) }
-    var showDownload by remember { mutableStateOf(false) }
     // Pending membership: starts as the lists already holding [track]; rows only toggle this set.
     var selected by remember(track.id) {
         mutableStateOf(all.filter { pl -> pl.tracks.any { it.id == track.id } }.mapTo(HashSet()) { it.id }.toSet())
@@ -93,7 +91,7 @@ fun PlaylistPickerDialog(track: Track, onDismiss: () -> Unit, showDownloadButton
 
     // While a stacked dialog is open (download / new-name), suppress the picker so the two
     // backdrops don't compete and the top dialog isn't dimmed behind another panel.
-    if (!showDownload && !showCreate) Dialog(
+    if (!showCreate) Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
@@ -173,14 +171,6 @@ fun PlaylistPickerDialog(track: Track, onDismiss: () -> Unit, showDownloadButton
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
-                if (showDownloadButton) {
-                    TvPill(
-                        onClick = { showDownload = true },
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                    ) {
-                        Text("下载", fontSize = 13.sp)
-                    }
-                }
                 TvPill(
                     onClick = { showCreate = true },
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
@@ -206,10 +196,6 @@ fun PlaylistPickerDialog(track: Track, onDismiss: () -> Unit, showDownloadButton
                 }
             }
         }
-    }
-
-    if (showDownload) {
-        DownloadDialog(track = track, onDismiss = { showDownload = false })
     }
 
     if (showCreate) {

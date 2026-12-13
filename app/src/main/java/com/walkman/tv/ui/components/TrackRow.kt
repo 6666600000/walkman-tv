@@ -24,13 +24,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -58,8 +56,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** One focusable track row: index, cover, name/singer, quality badge + source chip.
- *  [downloaded] shows a small green ✓ download icon — opt-in, only set by 我的列表.
- *  [onDownload] / [onAddToPlaylist] / [onRemove] add always-visible icon buttons at the row end (D-pad Right
+ *  [onAddToPlaylist] / [onRemove] add always-visible icon buttons at the row end (D-pad Right
  *  from the row reaches them); [modifier] applies to the main (play) focusable. */
 @Composable
 fun TrackRow(
@@ -67,8 +64,6 @@ fun TrackRow(
     index: Int,
     modifier: Modifier = Modifier,
     nowPlaying: Boolean = false,
-    downloaded: Boolean = false,
-    onDownload: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
     removeLabel: String = "删除",
@@ -116,15 +111,6 @@ fun TrackRow(
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                if (downloaded) {
-                    androidx.tv.material3.Icon(
-                        imageVector = Icons.Filled.Download,
-                        contentDescription = "已下载",
-                        tint = AppColors.AccentGreen,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                }
                 if (track.hasMv) {
                     MvBadge()
                     Spacer(Modifier.width(6.dp))
@@ -134,10 +120,9 @@ fun TrackRow(
                 SourceChip(track.source)
             }
         }
-        if (onDownload != null || onAddToPlaylist != null || onRemove != null) {
+        if (onAddToPlaylist != null || onRemove != null) {
             // Tight cluster: the buttons sit closer to each other than to the row.
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                onDownload?.let { RowAction(Icons.Filled.Download, "下载", it) }
                 onAddToPlaylist?.let { RowAction(Icons.AutoMirrored.Filled.PlaylistAdd, "添加到歌单", it) }
                 onRemove?.let { RowAction(Icons.Filled.DeleteOutline, removeLabel, it, danger = true) }
             }
@@ -241,25 +226,11 @@ fun TrackList(
     nowPlayingId: String? = null,
     contentPadding: PaddingValues = PaddingValues(vertical = 8.dp),
     initialFocus: Boolean = false,
-    showDownloadedBadge: Boolean = false,
     /** Non-null ⇒ every row gets a delete button (从歌单移除 / 删除播放历史 …). */
     onRemove: ((Track) -> Unit)? = null,
     removeLabel: String = "删除",
     onPlay: (index: Int) -> Unit,
 ) {
-    // Collect once here (shared StateFlows) and derive the set of tracks that are downloaded AND
-    // whose file is actually present, so rows don't each subscribe. Reactive: a finished download,
-    // a removed download, or a play-time "文件缺失" discovery all update it. Used to hide the row's
-    // 下载 button everywhere; the ✓ badge only where [showDownloadedBadge] (我的列表) opts in.
-    val records by com.walkman.tv.ui.appContainer.downloadStore.records.collectAsState()
-    val missing by com.walkman.tv.ui.appContainer.downloadStore.missingDownloads.collectAsState()
-    val completedIds: Set<String> = remember(records, missing) {
-        records.values
-            .filter { it.status == com.walkman.tv.data.model.DownloadStatus.COMPLETED }
-            .map { it.track.id }
-            .filter { it !in missing }
-            .toSet()
-    }
     val listState = rememberLazyListState()
     val firstFocus = remember { FocusRequester() }
     // Holds a FocusRequester for the row most recently clicked-to-play. When the player
@@ -305,10 +276,9 @@ fun TrackList(
         }
     }
 
-    // Row-end 下载 / ＋歌单 buttons open their dialogs. Owned here so every TrackList consumer
+    // Row-end ＋歌单 button opens its dialog. Owned here so every TrackList consumer
     // (search / library / songlist / leaderboard / recommend) gets them.
     var pickerTrack by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Track?>(null) }
-    var downloadTrack by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<Track?>(null) }
 
     val rowKeys = remember(tracks) { uniqueKeys(tracks.map { it.id }) }
 
@@ -336,8 +306,6 @@ fun TrackList(
                 index = index,
                 modifier = rowModifier,
                 nowPlaying = track.id == nowPlayingId,
-                downloaded = showDownloadedBadge && track.id in completedIds,
-                onDownload = if (track.canDownload && track.id !in completedIds) ({ downloadTrack = track }) else null,
                 onAddToPlaylist = { pickerTrack = track },
                 onRemove = onRemove?.let { remove -> { remove(track) } },
                 removeLabel = removeLabel,
@@ -352,11 +320,5 @@ fun TrackList(
     pickerTrack?.let { t ->
         com.walkman.tv.ui.components.PlaylistPickerDialog(track = t, onDismiss = { pickerTrack = null })
     }
-    downloadTrack?.let { t ->
-        DownloadDialog(track = t, onDismiss = { downloadTrack = null })
-    }
 }
 
-/** Local-folder tracks are already files on the device — no 下载 button for them. */
-internal val Track.canDownload: Boolean
-    get() = !songmid.startsWith("lf://")

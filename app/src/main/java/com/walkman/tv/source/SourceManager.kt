@@ -6,7 +6,6 @@ import com.walkman.tv.data.model.ScriptCapabilities
 import com.walkman.tv.data.model.SourceID
 import com.walkman.tv.data.model.Track
 import com.walkman.tv.data.model.UserScript
-import com.walkman.tv.source.builtin.BuiltInResolver
 import com.walkman.tv.source.js.JsScriptRuntime
 import com.walkman.tv.source.js.ScriptHttpClient
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,13 +16,12 @@ import org.json.JSONObject
 
 /**
  * Owns loaded user scripts and resolves play URLs, ported from iOS `SourceManager`.
- * Resolve order: user script (with quality cascade) → other-source search → built-in direct.
+ * Resolve order: user script (with quality cascade) → other-source search （酷狗↔QQ).
  */
 class SourceManager(
     private val preload: String,
     private val http: ScriptHttpClient,
     private val otherSourceFinder: OtherSourceFinder,
-    private val builtIn: BuiltInResolver,
 ) {
     data class LoadedScript(
         val script: UserScript,
@@ -33,8 +31,6 @@ class SourceManager(
 
     private val _loaded = MutableStateFlow<List<LoadedScript>>(emptyList())
     val loaded: StateFlow<List<LoadedScript>> = _loaded.asStateFlow()
-
-    @Volatile var fallbackEnabled: Boolean = true
 
     class SourceException(message: String) : Exception(message)
 
@@ -94,13 +90,10 @@ class SourceManager(
 
         tryOtherSources(track, preferred)?.let { return it }
 
-        if (fallbackEnabled) {
-            val qForFallback = if (track.qualities.contains(preferred)) preferred else (track.qualities.firstOrNull() ?: Quality.K128)
-            runCatching { builtIn.resolve(track, qForFallback) }.getOrNull()?.let { res ->
-                return ResolvedTrack(res.url, ResolveOrigin.DirectFallback, qForFallback, res.warning)
-            }
+        // 旧数据里酷我/网易云/咪咕的歌：平台已删，脚本没解析出来、换源也没找到时给明确提示，不崩。
+        if (track.source != SourceID.KG && track.source != SourceID.TX) {
+            throw SourceException("「${track.source.displayName}」平台已移除，这首歌无法播放，可在酷狗 / QQ音乐搜索同名歌曲")
         }
-
         if (scriptFor(track.source, "musicUrl") == null) {
             throw SourceException("没有脚本提供 ${track.source.displayName} 源，请到设置 → 自定义音源 导入脚本")
         }

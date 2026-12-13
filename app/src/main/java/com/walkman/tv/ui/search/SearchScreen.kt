@@ -1,5 +1,6 @@
 package com.walkman.tv.ui.search
 
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -26,7 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,7 +73,7 @@ fun SearchScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
     fun setQuery(text: String) {
         queryField = TextFieldValue(text, TextRange(text.length))
     }
-    var filter by remember { mutableStateOf<SourceID?>(null) }
+    var filter by remember { mutableStateOf<SourceID?>(SourceID.KG) }
     var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
     var songlists by remember { mutableStateOf<List<SonglistInfo>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -274,14 +274,11 @@ private fun SearchInputBox(
 
 // MARK: - Right panel --------------------------------------------------------------------------
 
-// Migu intentionally absent — see SearchCatalog.Catalogs.services for the reason. Boards /
-// songlists still surface it; only the search path is opted out.
+// 只保留酷狗 + QQ音乐，默认酷狗。
 private val PLATFORMS_LABELS: List<Pair<SourceID?, String>> = listOf(
-    null to "全部",
-    SourceID.KW to "酷我",
     SourceID.KG to "酷狗",
     SourceID.TX to "QQ音乐",
-    SourceID.WY to "网易云",
+    null to "全部",
 )
 
 @Composable

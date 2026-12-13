@@ -4,9 +4,6 @@ import com.walkman.tv.data.model.BoardInfo
 import com.walkman.tv.data.model.Quality
 import com.walkman.tv.data.model.SourceID
 import com.walkman.tv.data.model.Track
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import org.json.JSONObject
 
 interface BoardService {
@@ -19,165 +16,11 @@ interface BoardService {
 /** Leaderboards via each platform's own API, ported from iOS `Boards`. */
 class Boards(private val http: CatalogHttp) {
     private val services: List<BoardService> = listOf(
-        KuwoBoard(http), NetEaseBoard(http), KugouBoard(http), QQBoard(http),
+        KugouBoard(http), QQBoard(http),
     )
 
     fun serviceFor(source: SourceID): BoardService? = services.firstOrNull { it.source == source }
     fun servicesAll(): List<BoardService> = services
-}
-
-/** Fill per-song covers via Kuwo's artistpicserver (plain-text URL body). */
-internal suspend fun fillKuwoCovers(http: CatalogHttp, tracks: List<Track>): List<Track> = coroutineScope {
-    tracks.map { t ->
-        async {
-            if (t.picURL != null) return@async t
-            val url = "http://artistpicserver.kuwo.cn/pic.web?corp=kuwo&type=rid_pic&pictype=500&size=500&rid=${t.songmid}"
-            val pic = runCatching { http.getText(url).trim() }.getOrNull()
-            if (pic != null && pic.startsWith("http")) t.copy(picURL = pic) else t
-        }
-    }.awaitAll()
-}
-
-// MARK: - Kuwo
-
-private class KuwoBoard(private val http: CatalogHttp) : BoardService {
-    override val source = SourceID.KW
-    override val list = listOf(
-        BoardInfo("kw__93", SourceID.KW, "93", "飙升榜"),
-        BoardInfo("kw__16", SourceID.KW, "16", "热歌榜"),
-        BoardInfo("kw__17", SourceID.KW, "17", "新歌榜"),
-        BoardInfo("kw__158", SourceID.KW, "158", "抖音热歌榜"),
-        BoardInfo("kw__187", SourceID.KW, "187", "流行趋势榜"),
-        BoardInfo("kw__104", SourceID.KW, "104", "华语榜"),
-        BoardInfo("kw__182", SourceID.KW, "182", "粤语榜"),
-        BoardInfo("kw__22", SourceID.KW, "22", "欧美榜"),
-        BoardInfo("kw__184", SourceID.KW, "184", "韩语榜"),
-        BoardInfo("kw__183", SourceID.KW, "183", "日语榜"),
-        BoardInfo("kw__26", SourceID.KW, "26", "经典怀旧榜"),
-        BoardInfo("kw__278", SourceID.KW, "278", "古风音乐榜"),
-        BoardInfo("kw__242", SourceID.KW, "242", "电音榜"),
-        BoardInfo("kw__186", SourceID.KW, "186", "ACG神曲榜"),
-        BoardInfo("kw__284", SourceID.KW, "284", "热评榜"),
-        BoardInfo("kw__64", SourceID.KW, "64", "影视金曲榜"),
-        BoardInfo("kw__12", SourceID.KW, "12", "Billboard榜"),
-    )
-
-    override suspend fun fetchBoards(): List<BoardInfo> {
-        val url = "http://qukudata.kuwo.cn/q.k?op=query&cont=tree&node=2&pn=0&rn=200&fmt=json&level=2"
-        val children = runCatching { JSONObject(http.getText(url)).optJSONArray("child") }.getOrNull() ?: return list
-        val picByBangid = mutableMapOf<String, String>()
-        for (i in 0 until children.length()) {
-            val c = children.optJSONObject(i) ?: continue
-            val bangid = c.optString("sourceid")
-            val pic = c.optString("pic")
-            if (bangid.isNotEmpty() && pic.isNotEmpty()) picByBangid[bangid] = pic
-        }
-        return list.map { it.copy(picURL = picByBangid[it.bangid] ?: it.picURL) }
-    }
-
-    override suspend fun fetchTracks(bangid: String, page: Int): List<Track> {
-        val pn = maxOf(0, page - 1)
-        val url = "http://kbangserver.kuwo.cn/ksong.s?from=pc&fmt=json&pn=$pn&rn=100&type=bang&data=content&id=$bangid&show_copyright_off=0&pcmp4=1&isbang=1"
-        val ml = runCatching { JSONObject(http.getText(url)).optJSONArray("musiclist") }.getOrNull() ?: return emptyList()
-        val tracks = (0 until ml.length()).mapNotNull { build(ml.optJSONObject(it)) }
-        return fillKuwoCovers(http, tracks)
-    }
-
-    private fun build(d: JSONObject?): Track? {
-        d ?: return null
-        val id = d.optString("id").ifEmpty { return null }
-        val qs = mutableListOf<Quality>()
-        val codes = d.optString("formats").split("|").toSet()
-        if ("MP3128" in codes) qs.add(Quality.K128)
-        if ("MP3H" in codes) qs.add(Quality.K320)
-        if ("ALFLAC" in codes) qs.add(Quality.FLAC)
-        if ("AC4256" in codes || "DDJOC768" in codes) qs.add(Quality.FLAC24)
-        if (qs.isEmpty()) { qs.add(Quality.K128); qs.add(Quality.K320) }
-        val duration = (d.optString("duration").ifEmpty { d.optString("song_duration") }).toIntOrNull()
-        // Kuwo: MVFLAG=="1" means the song has an MV; the mvId is the same rid as the song.
-        val extras = mutableMapOf<String, String>()
-        if (d.optString("MVFLAG") == "1") extras["mvId"] = id
-        return Track(
-            id = Track.makeID(SourceID.KW, id),
-            name = decode(d.optString("name", "未知")),
-            singer = decode(d.optString("artist")).ifEmpty { "未知歌手" },
-            albumName = decode(d.optString("album")).ifEmpty { null },
-            albumId = d.optString("albumid").ifEmpty { null },
-            source = SourceID.KW,
-            songmid = id,
-            duration = duration?.takeIf { it > 0 },
-            picURL = null,
-            qualities = qs,
-            extras = extras,
-        )
-    }
-
-    private fun decode(s: String) = s.replace("&nbsp;", " ").replace("&amp;", "&")
-}
-
-// MARK: - NetEase
-
-private class NetEaseBoard(private val http: CatalogHttp) : BoardService {
-    override val source = SourceID.WY
-    override val list = listOf(
-        BoardInfo("wy__19723756", SourceID.WY, "19723756", "飙升榜"),
-        BoardInfo("wy__3779629", SourceID.WY, "3779629", "新歌榜"),
-        BoardInfo("wy__3778678", SourceID.WY, "3778678", "热歌榜"),
-        BoardInfo("wy__2884035", SourceID.WY, "2884035", "原创榜"),
-    )
-
-    override suspend fun fetchBoards(): List<BoardInfo> {
-        val headers = mapOf("Referer" to "https://music.163.com/")
-        val arr = runCatching { JSONObject(http.getText("https://music.163.com/api/toplist", headers)).optJSONArray("list") }
-            .getOrNull() ?: return list
-        return (0 until arr.length()).mapNotNull { i ->
-            val item = arr.optJSONObject(i) ?: return@mapNotNull null
-            val id = item.opt("id")?.toString() ?: return@mapNotNull null
-            BoardInfo("wy__$id", SourceID.WY, id, item.optString("name", "未知"), item.optString("coverImgUrl").ifEmpty { null })
-        }
-    }
-
-    override suspend fun fetchTracks(bangid: String, page: Int): List<Track> {
-        val headers = mapOf("Referer" to "https://music.163.com/")
-        val tracks = runCatching {
-            JSONObject(http.getText("https://music.163.com/api/playlist/detail?id=$bangid", headers))
-                .optJSONObject("result")?.optJSONArray("tracks")
-        }.getOrNull() ?: return emptyList()
-        return (0 until tracks.length()).mapNotNull { buildNetEaseTrack(tracks.optJSONObject(it)) }
-    }
-}
-
-internal fun buildNetEaseTrack(d: JSONObject?): Track? {
-    d ?: return null
-    val id = d.opt("id")?.toString() ?: return null
-    val artists = d.optJSONArray("artists")
-    val singer = (0 until (artists?.length() ?: 0))
-        .mapNotNull { artists?.optJSONObject(it)?.optString("name") }
-        .filter { it.isNotEmpty() }.joinToString(" / ")
-    val album = d.optJSONObject("album")
-    // Correct NetEase field mappings — hMusic = 320k, sqMusic = FLAC 16/44, hrMusic = Hi-Res.
-    // /api/playlist/detail tracks ship these fields directly, so boards + songlists don't need
-    // the batch-detail enrich step that SearchCatalog uses.
-    val qs = mutableListOf(Quality.K128)
-    if (d.optJSONObject("hMusic") != null) qs.add(Quality.K320)
-    if (d.optJSONObject("sqMusic") != null) qs.add(Quality.FLAC)
-    if (d.optJSONObject("hrMusic") != null) qs.add(Quality.HIRES)
-    // NetEase MV: 'mvid' > 0 means an MV exists. Same field name in board / songlist / search.
-    val extras = mutableMapOf<String, String>()
-    d.optLong("mvid").takeIf { it > 0 }?.toString()?.let { extras["mvId"] = it }
-    return Track(
-        id = Track.makeID(SourceID.WY, id),
-        name = d.optString("name", "未知"),
-        singer = singer.ifEmpty { "未知歌手" },
-        albumName = album?.optString("name")?.ifEmpty { null },
-        albumId = album?.opt("id")?.toString(),
-        source = SourceID.WY,
-        songmid = id,
-        duration = d.optInt("duration").takeIf { it > 0 }?.div(1000),
-        picURL = album?.optString("picUrl")?.ifEmpty { null },
-        qualities = qs,
-        extras = extras,
-    )
 }
 
 // MARK: - Kugou
