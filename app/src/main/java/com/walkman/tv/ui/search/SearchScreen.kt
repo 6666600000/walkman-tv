@@ -1,6 +1,9 @@
 package com.walkman.tv.ui.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.QrCode2
@@ -31,6 +34,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,6 +57,7 @@ import com.walkman.tv.ui.components.LoadingState
 import com.walkman.tv.ui.components.MediaCard
 import com.walkman.tv.ui.components.QrDialog
 import com.walkman.tv.ui.components.TrackList
+import com.walkman.tv.ui.components.TvTextFieldHost
 import com.walkman.tv.ui.components.TvPill
 import com.walkman.tv.ui.playList
 import com.walkman.tv.ui.theme.AppColors
@@ -57,7 +68,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun SearchScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
     val scope = rememberCoroutineScope()
-    var query by remember { mutableStateOf("") }
+    var queryField by remember { mutableStateOf(TextFieldValue("")) }
+    val query = queryField.text
+    fun setQuery(text: String) {
+        queryField = TextFieldValue(text, TextRange(text.length))
+    }
     var filter by remember { mutableStateOf<SourceID?>(null) }
     var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
     var songlists by remember { mutableStateOf<List<SonglistInfo>>(emptyList()) }
@@ -108,7 +123,7 @@ fun SearchScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
     // Phone-to-TV: incoming search keywords from the QR-served form.
     LaunchedEffect(Unit) {
         appContainer.events.qrSearchKeyword.collect { k ->
-            query = k
+            setQuery(k)
             showQr = false
             runSearch()
         }
@@ -118,7 +133,7 @@ fun SearchScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
         // LEFT: search input + virtual keypad
         Column(modifier = Modifier.width(360.dp).fillMaxHeight().padding(end = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.weight(1f)) { SearchInputBox(query) }
+                Box(modifier = Modifier.weight(1f)) { SearchInputBox(queryField, { queryField = it }, onSearch = { runSearch() }) }
                 Spacer(Modifier.width(8.dp))
                 TvPill(
                     onClick = { showQr = true },
@@ -130,9 +145,9 @@ fun SearchScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.padding(top = 12.dp))
             com.walkman.tv.ui.components.TvKeypad(
-                onAppend = { ch -> query += ch },
-                onBackspace = { if (query.isNotEmpty()) query = query.dropLast(1) },
-                onClear = { query = "" },
+                onAppend = { ch -> setQuery(query + ch) },
+                onBackspace = { if (query.isNotEmpty()) setQuery(query.dropLast(1)) },
+                onClear = { setQuery("") },
                 onConfirm = { runSearch() },
                 confirmLabel = "搜索",
             )
@@ -150,11 +165,11 @@ fun SearchScreen(onOpenPlayer: () -> Unit, modifier: Modifier = Modifier) {
                 hotColumns = hotColumns,
                 onOpenPlayer = onOpenPlayer,
                 onPickHistory = { kw ->
-                    query = kw
+                    setQuery(kw)
                     runSearch()
                 },
                 onPickHot = { kw ->
-                    query = kw
+                    setQuery(kw)
                     runSearch()
                 },
                 onPickSonglist = { info ->
@@ -206,23 +221,54 @@ private fun QrUnavailableDialog(onDismiss: () -> Unit) {
 
 // MARK: - Left panel ---------------------------------------------------------------------------
 
+/**
+ * 真输入框：点按进编辑态弹系统输入法（TvTextFieldHost），键盘动作键为搜索。
+ * 与下方 TvKeypad 共用同一份 query 状态，拼音键盘追加/退格同步显示、光标跟到末尾。
+ */
 @Composable
-private fun SearchInputBox(query: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .background(AppColors.BgPanel)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-    ) {
-        Text(
-            text = query.ifEmpty { "输入关键词" },
-            color = if (query.isEmpty()) AppColors.TextMuted else AppColors.TextPrimary,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+private fun SearchInputBox(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    onSearch: () -> Unit,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    TvTextFieldHost(shape = RoundedCornerShape(10.dp)) { fieldModifier ->
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(AppColors.BgPanel)
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+        ) {
+            if (value.text.isEmpty()) {
+                Text(
+                    text = "输入关键词",
+                    color = AppColors.TextMuted,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = AppColors.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                ),
+                cursorBrush = SolidColor(AppColors.AccentGreen),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = {
+                    keyboard?.hide()
+                    focusManager.clearFocus()
+                    onSearch()
+                }),
+                modifier = Modifier.fillMaxWidth().then(fieldModifier),
+            )
+        }
     }
 }
 
