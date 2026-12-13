@@ -35,6 +35,7 @@
 
       <activity
         android:name=".MainActivity"
+        android:screenOrientation="sensorLandscape"
         android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|navigation"
         android:launchMode="singleTask"
         android:exported="true">
