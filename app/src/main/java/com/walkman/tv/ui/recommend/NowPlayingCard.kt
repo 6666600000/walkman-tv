@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -83,18 +82,26 @@ fun NowPlayingCard(
             .background(AppColors.BgPanel)
             .padding(16.dp),
     ) {
-        TvFocusable(
-            onClick = onOpenPlayer,
-            shape = RoundedCornerShape(16.dp),
-            container = Color.Transparent,
-            focusedContainer = Color.Transparent,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+        // 封面占剩余高度并自适应缩小：窗口比设计高矮（状态栏/手势条占位、
+        // 系统字体放大）时先缩封面，保证下方歌名/进度/控制行不被挤出卡片。
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentAlignment = Alignment.Center,
         ) {
-            Artwork(
-                track?.picURL,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+            val coverSize = minOf(maxWidth, maxHeight)
+            TvFocusable(
+                onClick = onOpenPlayer,
                 shape = RoundedCornerShape(16.dp),
-            )
+                container = Color.Transparent,
+                focusedContainer = Color.Transparent,
+                modifier = Modifier.size(coverSize),
+            ) {
+                Artwork(
+                    track?.picURL,
+                    modifier = Modifier.size(coverSize),
+                    shape = RoundedCornerShape(16.dp),
+                )
+            }
         }
         Spacer(Modifier.height(16.dp))
         Text(
@@ -147,7 +154,7 @@ fun NowPlayingCard(
             Spacer(Modifier.weight(1f))
             Text(formatMs(state.durationMs), color = AppColors.TextMuted, fontSize = 13.sp)
         }
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.height(12.dp))
         if (track != null) {
             val faved = love.tracks.any { it.id == track.id }
             Row(
